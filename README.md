@@ -12,6 +12,8 @@ Plain static files, no build step. Installable on a phone (Add to Home Screen) a
 
 Workers & Pages → Create → Import a repository → pick this repo → Deploy. No build command. The privacy policy is then at `/privacy.html` on your site; use that address as the Privacy Policy URL in App Store Connect.
 
+Updates: every push to `main` should start a new build. Check the Worker's Deployments tab, and if no build shows up, open Settings → Build and make sure this repo is connected with `main` as the production branch. The app's Settings shows the build time it's running ("Version: …").
+
 Local: `python3 -m http.server` in this folder, open http://localhost:8000.
 
 ## iPhone app (App Store)
