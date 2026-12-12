@@ -12,7 +12,6 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="SPY Drill">
 <title>SPY chart drill</title>
-<meta name="claude:search" content="An interactive 0DTE trading drill on SPY-style 5-minute candlestick charts with EMA 9, EMA 20, SMA 200, VWAP and the opening range. You see the session up to a decision point with the next candles hidden, pick call, put or sit out, set stop, target, strike and contracts, then the rest of the day plays out and the trade is scored on read, plan, size and result. Each result shows how the profit or loss was figured, past charts can be reopened from the history, and questions about a chart can be asked of Claude. Dark navy trading-terminal look with a running score, history and simulated account. Also called a chart replay, trade simulator or paper trading quiz.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
@@ -93,8 +92,6 @@ table.bd{font-size:14px}table.bd th{width:40%;vertical-align:top;border:0;paddin
 .ex{display:grid;gap:6px;font-size:13px;color:var(--mute);margin:10px 0 0}
 .ck{flex-direction:row;align-items:flex-start;gap:8px;color:var(--ink);font-size:14px}
 .ck input{width:20px;height:20px;flex:none;margin:1px 0 0;accent-color:var(--acc)}
-textarea{font:16px "Red Hat Text",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%;resize:vertical}
-.msg{margin:0 0 10px}.msg b{font-size:13px;color:var(--mute)}.msg p{margin:2px 0 0;white-space:pre-wrap}.msg.ai p{border-left:3px solid var(--blue);padding-left:8px}
 td .sec{height:36px;padding:0 10px}
 kbd{font:12px "Red Hat Text",sans-serif;border:1px solid var(--line);border-radius:4px;padding:0 4px;color:var(--mute)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
@@ -156,7 +153,7 @@ kbd{font:12px "Red Hat Text",sans-serif;border:1px solid var(--line);border-radi
         </div>
         <div class="calc" id="calc"></div>
         <div class="ex"><span>Besides your stop and target:</span>
-          <label class="ck"><input type="checkbox" id="iBack"> Out if the option loses 50% (Module 9)</label>
+          <label class="ck"><input type="checkbox" id="iBack"> Out if the option loses 50%</label>
           <span>Every trade also closes at 3:30.</span></div>
         <p class="hint">Tap or drag on the chart to move the stop and target. You fill at the next candle's open. You can still step forward a candle; your stop and target stay where you put them.</p>
         <p class="err" id="err"></p>
@@ -185,7 +182,7 @@ kbd{font:12px "Red Hat Text",sans-serif;border:1px solid var(--line);border-radi
     <p class="small">Columns: date and time, open, high, low, close, volume. Exports from TradingView, FirstRate Data, Polygon and most brokers work. The file stays in your browser for this visit.</p>
     <label style="margin-top:10px">Chart source<select id="iSrc"><option value="syn">Synthetic sessions</option><option value="file" disabled>Your file (none loaded)</option></select></label>
     <p class="small" id="fileMsg"></p>
-    <p class="small">Scoring: Read 40 (did the next 2 hours move 0.3% your way first), Plan 20 (stop and target from Modules 5 and 9), Size 20 (premium vs account, Module 1), Result 20. Option prices are estimates from Black-Scholes, not market quotes.</p>
+    <p class="small">Scoring: Read 40 (did the next 2 hours move 0.3% your way first), Plan 20 (stop and target placement), Size 20 (premium vs account), Result 20. Option prices are estimates from Black-Scholes, not market quotes.</p>
   </section>
 </div>
 
@@ -329,7 +326,7 @@ M.score=(sc,o,res,pc)=>{
     if(lab==='sit')lesson='Good pass. Nothing clean came next, and sitting out cost $0.';
     else{
       const dirUp=lab==='call',al=dirUp?(cx.above&&cx.up):(!cx.above&&!cx.up);
-      lesson=`You passed on a ${dollars(sc.k)} move ${dirUp?'up':'down'}. `+(al?`The tell: price ${dirUp?'above':'below'} VWAP with the 9 EMA ${dirUp?'over':'under'} the 20 (Module 5).`:'The chart was mixed here, so passing was fair.');
+      lesson=`You passed on a ${dollars(sc.k)} move ${dirUp?'up':'down'}. `+(al?`The tell: price ${dirUp?'above':'below'} VWAP with the 9 EMA ${dirUp?'over':'under'} the 20.`:'The chart was mixed here, so passing was fair.');
     }
     return{read,plan,size,result,total:read+plan+size+result,lesson};
   }
@@ -340,15 +337,15 @@ M.score=(sc,o,res,pc)=>{
   result=res.why==='target'&&res.pnl>0?20:res.pnl>0?12:Math.abs(res.pnl)<pc.cost*.1?6:0;
   const held=Math.round(res.exM-(sc.d+1-sc.T0)*5),heldTxt=held>=60?`${Math.floor(held/60)}h ${held%60}m`:`${held} minutes`;
   const wrongSide=isC?(!cx.above&&!cx.up):(cx.above&&cx.up);
-  if(pc.pct>10)lesson=`Premium was ${pc.pct.toFixed(1)}% of the account. Module 1 caps a 0DTE trade at 5%, and never above 10%.`;
-  else if(lab!=='sit'&&lab!==o.choice)lesson=wrongSide?`${isC?'Calls below VWAP with the 9 EMA under the 20':'Puts above VWAP with the 9 EMA over the 20'}. Module 5: that side belongs to the ${isC?'sellers':'buyers'}.`:'Price went the other way. Module 5: let the market show direction first, then enter on a hold at a level.';
-  else if(lab==='sit')lesson=cx.crosses>=3?`VWAP got crossed ${cx.crosses} times in the last hour. Module 5 calls that chop: stay out.`:cx.lunch?'Lunch window chop (11:30 to 1:30). Module 5: trade less or not at all.':'No clean move followed. On days like this, a stop at the level that proves you wrong (Module 9) keeps the damage small.';
-  else if(res.why==='stop'||res.why==='backstop')lesson=`Right direction, but you got shaken out. Module 9: put the stop where the idea is wrong (past VWAP ${cx.vw.toFixed(2)} or the 20 EMA ${cx.e20.toFixed(2)}), not just past the last candle.`;
-  else if(res.why==='target'&&res.pnl<=0)lesson=`SPY hit your target, but it took ${heldTxt}. Time decay ate more than the move paid. Module 3: 0DTE premium melts every minute, so a target has to come fast or it isn't worth holding for.`;
-  else if(pc.rr<1.5)lesson=`Right call, but the target was only ${pc.rr.toFixed(1)}R. Module 9: aim for at least 1.5 times the stop.`;
-  else if(pc.pct>5)lesson=`Good read. Size ran ${pc.pct.toFixed(1)}% of the account, over Module 1's 5% line.`;
-  else if(res.why==='target')lesson='Clean: right side of VWAP, stop and target set before entry, size inside 5%. That is Modules 1, 5 and 9 together.';
-  else lesson='Right direction, trade closed before the target. Module 9: trail the rest with a 5-minute close through the 9 EMA.';
+  if(pc.pct>10)lesson=`Premium was ${pc.pct.toFixed(1)}% of the account. Keep a 0DTE trade at 5% or less, and never above 10%.`;
+  else if(lab!=='sit'&&lab!==o.choice)lesson=wrongSide?`${isC?'Calls below VWAP with the 9 EMA under the 20':'Puts above VWAP with the 9 EMA over the 20'}. That side belongs to the ${isC?'sellers':'buyers'}.`:'Price went the other way. Let the market show direction first, then enter on a hold at a level.';
+  else if(lab==='sit')lesson=cx.crosses>=3?`VWAP got crossed ${cx.crosses} times in the last hour. That is chop: stay out.`:cx.lunch?'Lunch window chop (11:30 to 1:30). Trade less or not at all.':'No clean move followed. On days like this, a stop at the level that proves you wrong keeps the damage small.';
+  else if(res.why==='stop'||res.why==='backstop')lesson=`Right direction, but you got shaken out. Put the stop where the idea is wrong (past VWAP ${cx.vw.toFixed(2)} or the 20 EMA ${cx.e20.toFixed(2)}), not just past the last candle.`;
+  else if(res.why==='target'&&res.pnl<=0)lesson=`SPY hit your target, but it took ${heldTxt}. Time decay ate more than the move paid. 0DTE premium melts every minute, so a target has to come fast or it isn't worth holding for.`;
+  else if(pc.rr<1.5)lesson=`Right call, but the target was only ${pc.rr.toFixed(1)}R. Aim for at least 1.5 times the stop.`;
+  else if(pc.pct>5)lesson=`Good read. Size ran ${pc.pct.toFixed(1)}% of the account, over the 5% line.`;
+  else if(res.why==='target')lesson='Clean: right side of VWAP, stop and target set before entry, size inside 5%. That is the whole plan working together.';
+  else lesson='Right direction, trade closed before the target. Trail the rest with a 5-minute close through the 9 EMA.';
   return{read,plan,size,result,total:read+plan+size+result,lesson};
 };
 
@@ -625,7 +622,7 @@ function renderResult(sc2,isReview){
   const mv=sc.move,dirTxt=`${(sc.hEnd-sc.d)*5>=120?"Next 2 hours":"From entry to 3:30"}: SPY ${mv>=0?'+':'−'}$${Math.abs(mv).toFixed(2)} (up to +$${sc.mfeUp.toFixed(2)}, down to −$${sc.mfeDn.toFixed(2)})`;
   const best=sc.lab==='sit'?'Best play: sit out':`Best play: ${sc.lab}`;
   const bar=(n,v,mx)=>`<div class="bar"><span>${n}</span><div><i style="width:${v/mx*100}%"></i></div><span>${v}/${mx}</span></div>`;
-  const streak=!isReview&&res&&stats.streak>=3?`<p class="streak">${stats.streak} losses in a row. Module 1: half size until 2 winners.</p>`:'';
+  const streak=!isReview&&res&&stats.streak>=3?`<p class="streak">${stats.streak} losses in a row. Cut to half size until you have 2 winners.</p>`:'';
   const exitsTxt=res?` · 50% option exit ${o.back!==false?'on':'off'}`:'';
   $('#res').innerHTML=`
     ${isReview?'<p class="small" style="margin:0 0 6px">Reviewing an earlier chart</p>':''}
@@ -637,19 +634,9 @@ function renderResult(sc2,isReview){
     <p class="lesson">${esc(sc2.lesson)}</p>${streak}
     <h3>How the money came out</h3>
     ${breakdownHTML()}
-    <div id="ask" class="${sampleFn?'':'hide'}">
-      <h3>Ask about this chart</h3>
-      <div id="log"></div>
-      <textarea id="q" rows="2" placeholder="Why did I lose money if it reached my target?"></textarea>
-      <div class="row"><button class="sec" id="bAsk">Ask</button><button class="sec hide" id="bStopAsk">Stop</button></div>
-      <p class="small">Answers use your Claude account and see this chart's candles and your trade.</p>
-    </div>
     <button class="go" id="bNext" style="margin-top:14px">${isReview?'Back to drilling':'Next chart'}</button>`;
   $('#res').classList.remove('hide');$('#decide').classList.add('hide');
   $('#bNext').addEventListener('click',deal);
-  $('#bAsk').addEventListener('click',ask);
-  $('#bStopAsk').addEventListener('click',()=>askCtl&&askCtl.abort());
-  $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();e.stopPropagation();ask()}});
   if(!isReview)$('#bNext').focus({preventScroll:true});
   if(innerWidth<=920&&!isReview)$('#res').scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest'});
 }
@@ -660,56 +647,11 @@ function openReview(i){
   if(h.src==='file'){if(fileDays.length!==h.nd){$('#fileMsg').textContent='Load the same file again to review that chart.';return}sc=D.fromFile(fileDays,h.seed)}
   else sc=D.synthetic(h.seed,h.prevKind);
   if(h.d!=null)D.atD(sc,h.d);else D.atD(sc,sc.dOld);
-  S={sc,d0:h.d0!=null?h.d0:sc.d,choice:h.choice,stop:h.stop,target:h.target,off:h.off,qty:h.qty,shown:sc.T0+77,revealed:true,res:null,pc:null,seed:h.seed,prevKind:h.prevKind,src:h.src,eqAt:h.eq,chat:[],o:null};
+  S={sc,d0:h.d0!=null?h.d0:sc.d,choice:h.choice,stop:h.stop,target:h.target,off:h.off,qty:h.qty,shown:sc.T0+77,revealed:true,res:null,pc:null,seed:h.seed,prevKind:h.prevKind,src:h.src,eqAt:h.eq,o:null};
   if(h.choice!=='sit'){S.o={choice:h.choice,stop:h.stop,target:h.target,off:h.off,qty:h.qty,back:h.back!==false};S.res=D.simulate(sc,S.o);S.pc=D.planCalc(sc,S.o,h.eq)}
   $('#now').innerHTML=nowText();cv.classList.remove('plan');
   renderResult(D.score(sc,{choice:h.choice},S.res,S.pc),true);draw();
   document.querySelector('.chart').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
-}
-
-let sampleFn=null,askCtl=null;
-if(window.claude&&claude.use)claude.use('sample').then(f=>{sampleFn=f||null;if(sampleFn&&$('#ask'))$('#ask').classList.remove('hide')}).catch(()=>{});
-
-function chartContext(){
-  const sc=S.sc,b=sc.bars,T0=sc.T0,res=S.res,o=S.o;
-  const rows=[];for(let i=T0;i<T0+78;i++){const q=b[i];rows.push(`${tLabel((i-T0)*5)}${i===sc.d?' [DECISION, bar shown last before entry]':''}${S.d0!=null&&S.d0<sc.d&&i===S.d0?' [CHART STARTED HERE; the trader stepped forward candle by candle from here]':''} O ${q.o.toFixed(2)} H ${q.h.toFixed(2)} L ${q.l.toFixed(2)} C ${q.c.toFixed(2)} VWAP ${sc.vw[i].toFixed(2)} EMA9 ${sc.e9[i].toFixed(2)} EMA20 ${sc.e20[i].toFixed(2)}`)}
-  const stepNote=(S.d0!=null&&S.d0<sc.d?`The chart first showed bars through ${tLabel((S.d0-T0+1)*5)}. The trader stepped forward ${sc.d-S.d0} candle(s) and acted after the ${tLabel((sc.d-T0+1)*5)} close. `:'');
-  let tr='The trader sat out this chart.';
-  if(res){const bd=D.breakdown(sc,o,res);
-    tr=`Trade: ${o.qty} contract(s) of the ${res.K} ${S.choice}, 0DTE. Entry at next bar open ${tLabel(bd.m0)}: SPY ${res.e.toFixed(2)}, premium $${res.prem.toFixed(2)}. Planned stop (SPY) ${o.stop.toFixed(2)}, planned target (SPY) ${o.target.toFixed(2)}. Exit: ${WHY[res.why]} at minute ${res.exM} after 9:30, SPY ${res.ex.toFixed(2)}, option value $${res.xv.toFixed(2)}. P&L ${money(res.pnl)}. Breakdown: SPY move alone ${money(bd.move)}, time decay over ${dur(bd.held)} ${money(bd.decay)}.${bd.later!=null?` SPY later reached the target at ${tLabel(bd.later)}, after the trade had closed.`:''} Premium was ${S.pc.pct.toFixed(1)}% of the account (${usd(S.eqAt)}).`}
-  const sc2=D.score(sc,{choice:S.choice},res,S.pc);
-  return`You are a trading coach inside a practice page. The trader drilled one 0DTE SPY chart and has questions about it. Answer in plain, direct words, under 150 words unless asked for more, using only the data below. Do not invent prices. If the answer is a rule of the simulator, say so plainly.
-
-Data: ${sc.src==='file'?sc.name+' (real bars from the trader\'s file)':'synthetic session that behaves like a SPY day, not real prices'}. Day type revealed after the trade: ${sc.name}. Prior close ${sc.pc.toFixed(2)}. Opening range (first 15 min) ${sc.orl.toFixed(2)} to ${sc.orh.toFixed(2)}. Annualized volatility used for option prices: ${(sc.sig*100).toFixed(1)}%.
-
-Simulator rules: entry at the next bar's open after the decision bar; strike picked from the decision bar's close. Each later bar is checked in this order: SPY stop (counts first if a bar touches both), SPY target, ${o&&o.back===false?'':'option value at or under 50% of premium at a bar close (auto exit), '}forced exit at the 3:30 close. Option values come from Black-Scholes with that volatility and the time left until 4:00, so time decay is included. Scoring: Read 40 (first 0.3% move within 2 hours after entry decides call, put or sit), Plan 20, Size 20 (premium vs account: 5% or less full marks), Result 20. Best play here: ${sc.lab}. This trade scored ${sc2.total} (Read ${sc2.read}, Plan ${sc2.plan}, Size ${sc2.size}, Result ${sc2.result}). Lesson shown: ${sc2.lesson}
-
-The trader's course rules: premium at most 5% of the account (8% for A+ setups, never over 10%); no trades in the first 15 minutes; 10:00 to 11:30 is the best window; 11:30 to 1:30 is lunch chop; above VWAP favor calls, below favor puts, VWAP crossed back and forth means chop; 9 EMA over 20 EMA sloping up is an uptrend; stop at the level that proves the idea wrong; target at least 1.5 times the stop and inside the expected move; close 0DTE trades by 3:30. The trader does not use a 30-minute time stop.
-
-${stepNote}${tr}
-
-5-minute bars for the day (time is bar start, New York):
-${rows.join('\n')}`;
-}
-
-function addLog(who,text){const d=document.createElement('div');d.className='msg '+who;const b=document.createElement('b');b.textContent=who==='me'?'You':'Claude';const p=document.createElement('p');p.textContent=text;d.append(b,p);$('#log').append(d);return p}
-
-async function ask(){
-  const q=$('#q').value.trim();if(!q||!sampleFn||askCtl)return;
-  $('#q').value='';addLog('me',q);const out=addLog('ai','Thinking...');
-  S.chat.push({role:'user',content:q});
-  askCtl=new AbortController();$('#bAsk').disabled=true;$('#bStopAsk').classList.remove('hide');
-  try{
-    const {text}=await sampleFn([{role:'user',content:chartContext()},...S.chat],{cache:false,signal:askCtl.signal,onText:({text})=>{out.textContent=text}});
-    out.textContent=text;S.chat.push({role:'assistant',content:text});
-  }catch(e){
-    out.textContent=e&&e.text?e.text:'';
-    const c=e&&e.code;
-    if(c==='not_granted'||c==='sampling_disabled'||c==='not_declared'||c==='capability_disabled'||c==='capability_removed'){out.textContent='Asking Claude is not available here.';sampleFn=null}
-    else if(c==='rate_limited')out.textContent+=(out.textContent?'\n\n':'')+'Too many questions right now. Try again in a little while.';
-    else if(c!=='cancelled')out.textContent+=(out.textContent?'\n\n':'')+'That answer did not come through. Try asking again.';
-    S.chat.pop();
-  }finally{askCtl=null;if($('#bAsk'))$('#bAsk').disabled=false;if($('#bStopAsk'))$('#bStopAsk').classList.add('hide')}
 }
 
 function stepInfo(){
@@ -727,8 +669,7 @@ function deal(){
   let sc,prevKind=-1;
   if(st.src==='file'&&fileDays.length>=2)sc=D.fromFile(fileDays,seed);
   else{prevKind=lastKind;sc=D.synthetic(seed,lastKind);lastKind=sc.kind}
-  S={sc,d0:sc.d,choice:null,stop:0,target:0,off:S.off||0,qty:S.qty||1,shown:sc.d,revealed:false,res:null,pc:null,seed,prevKind,src:sc.src,eqAt:stats.eq,chat:[],o:null};
-  if(askCtl)askCtl.abort();
+  S={sc,d0:sc.d,choice:null,stop:0,target:0,off:S.off||0,qty:S.qty||1,shown:sc.d,revealed:false,res:null,pc:null,seed,prevKind,src:sc.src,eqAt:stats.eq,o:null};
   $('#res').classList.add('hide');$('#decide').classList.remove('hide');$('#plan').classList.add('hide');cv.classList.remove('plan');
   for(const b of document.querySelectorAll('.big')){b.disabled=false;b.setAttribute('aria-pressed','false')}
   $('#err').textContent='';$('#now').innerHTML=nowText();
