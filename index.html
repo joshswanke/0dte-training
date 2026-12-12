@@ -189,6 +189,7 @@ kbd{font:12px "Red Hat Text",sans-serif;border:1px solid var(--line);border-radi
       <button class="sec" id="bPriv">Privacy</button>
       <button class="sec" id="bDisc">Disclaimer</button>
     </div>
+    <p class="small" id="appVer">Version: Dec 12, 2026 16:53 UTC</p>
     <h2 style="margin-top:18px">Use your own data</h2>
     <label>5-minute or 1-minute bars (.csv, New York time)<input id="iFile" type="file" accept=".csv,.txt,text/csv"></label>
     <p class="small">Columns: date and time, open, high, low, close, volume. Exports from TradingView, FirstRate Data, Polygon and most brokers work. The file stays in your browser for this visit.</p>
@@ -868,12 +869,20 @@ openM('#mDisc');
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
 }
 </script>
+<style>#updBar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;display:none;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:12px;background:#3b4fd8;color:#fff;font:600 15px 'Red Hat Text',sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4)}#updBar button{height:40px;padding:0 14px;border-radius:8px;border:0;background:#fff;color:#0b1433;font-weight:700}</style>
+<div id="updBar" role="status"><span>A new version is ready.</span><button type="button" id="updGo">Update</button></div>
 <script>
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
-  /* A new version installed: reload once so you're on it. Scores and history are kept. */
-  var reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', function () { if (reloaded) return; reloaded = true; location.reload(); });
+  /* Online, the app always loads the newest files. If a new version lands while it's open, offer a reload. Scores and history are kept. */
+  var hadCtl = !!navigator.serviceWorker.controller;
+  document.getElementById('updGo').addEventListener('click', function () { location.reload(); });
+  navigator.serviceWorker.addEventListener('controllerchange', function () { if (!hadCtl) { hadCtl = true; return; } document.getElementById('updBar').style.display = 'flex'; });
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
+      reg.update().catch(function () {});
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) reg.update().catch(function () {}); });
+    }).catch(function () {});
+  });
 }
 </script>
 </body>
