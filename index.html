@@ -138,7 +138,7 @@ kbd{font:12px "Red Hat Text",sans-serif;border:1px solid var(--line);border-radi
     <canvas id="cv" aria-label="5-minute candlestick chart"></canvas>
     <div class="zoomr hide" id="zoomr"><button class="sec" id="bZOut" aria-label="Zoom out">−</button><button class="sec" id="bZIn" aria-label="Zoom in">+</button><button class="sec" id="bZRes">Reset zoom</button><span id="zTip">Pinch or scroll to zoom, drag to move.</span></div>
     <div class="read" id="read"></div>
-    <p class="note" id="srcnote">Made-up sessions modeled on a large index ETF&#39;s 5-minute days (trend days, chop, VWAP reclaims and rejections, gap fills, failed breakouts). They are not real prices. You can load your own 5-minute CSV under Settings.</p>
+    <p class="note" id="srcnote">Made-up sessions modeled on a large index ETF&#39;s 5-minute days (trend days, chop, VWAP reclaims and rejections, gap fills, failed breakouts). They are not real prices.</p>
   </section>
 
   <aside>
@@ -194,12 +194,8 @@ kbd{font:12px "Red Hat Text",sans-serif;border:1px solid var(--line);border-radi
       <button class="sec" id="bPriv">Privacy</button>
       <button class="sec" id="bDisc">Disclaimer</button>
     </div>
-    <p class="note" id="appVer">Version: Dec 12, 2026 17:16 UTC</p>
-    <h2 style="margin-top:18px">Use your own data</h2>
-    <label>5-minute or 1-minute bars (.csv, New York time)<input id="iFile" type="file" accept=".csv,.txt,text/csv"></label>
-    <p class="small">Columns: date and time, open, high, low, close, volume. Exports from TradingView, FirstRate Data, Polygon and most brokers work. The file stays in your browser for this visit.</p>
-    <label style="margin-top:10px">Chart source<select id="iSrc"><option value="syn">Synthetic sessions</option><option value="file" disabled>Your file (none loaded)</option></select></label>
-    <p class="small" id="fileMsg"></p>
+    <p class="note" id="appVer">Version: Dec 12, 2026 17:20 UTC</p>
+    <p class="note" id="setMsg"></p>
     <p class="small">Scoring: Read 40 (did the next 2 hours move 0.3% your way first), Plan 20 (stop and target placement), Size 20 (premium vs account), Result 20. Option prices are estimates from Black-Scholes, not market quotes.</p>
   </section>
 </div>
@@ -301,7 +297,6 @@ kbd{font:12px "Red Hat Text",sans-serif;border:1px solid var(--line);border-radi
   <h2 id="hPriv">Privacy</h2>
   <p>0DTE Trainer does not collect, send or sell any data. There are no accounts, ads, analytics or trackers.</p>
   <p>Your settings, scores and trade history are kept only on this device, in the app's local storage. Reset score and account erases them, and so does deleting the app.</p>
-  <p>A CSV file you load is read on this device and is not uploaded anywhere.</p>
   <button class="go" data-close>Done</button>
 </div></div>
 
@@ -476,66 +471,6 @@ M.breakdown=(sc,o,res)=>{
   return{m0,held:Math.round(res.exM-m0),move:(atEntryTime-res.prem)*100*o.qty,decay:(res.xv-atEntryTime)*100*o.qty,later};
 };
 
-/* CSV: returns array of days [{date, bars:[78]}] */
-M.parseCSV=text=>{
-  const lines=text.split(/\r?\n/).filter(l=>l.trim());
-  if(lines.length<50)return[];
-  const sp=l=>l.split(/[,;\t]/).map(s=>s.trim().replace(/^"|"$/g,''));
-  const head=sp(lines[0]).map(s=>s.toLowerCase());
-  let ix,start=0;
-  if(head.some(h=>/^(open|close|o|c)$/.test(h))){
-    const f=re=>head.findIndex(h=>re.test(h));
-    const dt=f(/date|datetime|timestamp|^time$|^t$/);let tm=f(/^time$/);if(tm===dt)tm=-1;
-    ix={dt,tm,o:f(/^(open|o)$/),h:f(/^(high|h)$/),l:f(/^(low|l)$/),c:f(/^(close|c|last)$/),v:f(/^(volume|vol|v)$/)};start=1;
-  }else ix={dt:0,tm:-1,o:1,h:2,l:3,c:4,v:5};
-  if(ix.dt<0||ix.o<0||ix.h<0||ix.l<0||ix.c<0)return[];
-  const nyFmt=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-  const recs=[];
-  for(let i=start;i<lines.length;i++){
-    const r=sp(lines[i]);let s=r[ix.dt]||'';if(ix.tm>=0)s+=' '+(r[ix.tm]||'');
-    let date,hh,mm;
-    if(/^\d{9,13}$/.test(s.trim())){let n=+s.trim();if(n>1e12)n/=1000;const p=Object.fromEntries(nyFmt.formatToParts(new Date(n*1000)).map(q=>[q.type,q.value]));date=`${p.year}-${p.month}-${p.day}`;hh=+p.hour;mm=+p.minute}
-    else{
-      let m=s.match(/(\d{4})-(\d{2})-(\d{2})/);
-      if(m)date=`${m[1]}-${m[2]}-${m[3]}`;else{m=s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(!m)continue;date=`${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`}
-      const t=s.match(/(\d{1,2}):(\d{2})/);if(!t)continue;hh=+t[1];mm=+t[2];
-      if(/pm/i.test(s)&&hh<12)hh+=12;if(/am/i.test(s)&&hh===12)hh=0;
-    }
-    const o=+r[ix.o],h=+r[ix.h],l=+r[ix.l],c=+r[ix.c],v=ix.v>=0?+r[ix.v]||0:0;
-    if(!(o>0&&h>0&&l>0&&c>0))continue;
-    recs.push({date,min:hh*60+mm,o,h,l,c,v});
-  }
-  let best=[];
-  for(const off of[0,-240,-300]){
-    const days=new Map();
-    for(const q of recs){const m=q.min+off-570;if(m<0||m>=390)continue;const k=Math.floor(m/5);if(!days.has(q.date))days.set(q.date,[]);const arr=days.get(q.date);const b=arr[k];
-      if(!b)arr[k]={o:q.o,h:q.h,l:q.l,c:q.c,v:q.v,m};else{if(m<b.m){b.o=q.o;b.m=m}b.h=Math.max(b.h,q.h);b.l=Math.min(b.l,q.l);if(m>=b.lm||b.lm===undefined){b.c=q.c;b.lm=m}b.v+=q.v}}
-    const out=[];
-    for(const[date,arr]of[...days].sort((a,b)=>a[0]<b[0]?-1:1)){
-      let n=0;for(let k=0;k<78;k++)if(arr[k])n++;
-      if(n<70)continue;
-      const bars=[];let last=null;
-      for(let k=0;k<78;k++){const b=arr[k];if(b){last=b.c;bars.push({o:b.o,h:b.h,l:b.l,c:b.c,v:b.v||1})}else{const p=last??arr.find(Boolean).o;bars.push({o:p,h:p,l:p,c:p,v:1})}}
-      out.push({date,bars});
-    }
-    if(out.length>best.length)best=out;
-  }
-  return best;
-};
-
-M.fromFile=(days,seed)=>{
-  const r=M.rng(seed);const i=1+Math.floor(r()*(days.length-1));
-  const prior=days.slice(Math.max(0,i-3),i).flatMap(x=>x.bars.map(b=>({...b})));
-  const today=days[i].bars.map(b=>({...b}));
-  let rets=[];for(let j=1;j<prior.length;j++)rets.push(Math.log(prior[j].c/prior[j-1].c));
-  const mu=rets.reduce((a,b)=>a+b,0)/(rets.length||1);
-  let sig=Math.sqrt(rets.reduce((a,b)=>a+(b-mu)**2,0)/(rets.length||1))*Math.sqrt(78*252);
-  if(!(sig>0))sig=.16;sig=Math.min(.45,Math.max(.08,sig));
-  const u=r(),T0=prior.length,dOld=T0+3+Math.floor(u*68),d=T0+2+Math.floor(u*12);
-  const dt=new Date(days[i].date+'T12:00:00');
-  const name='Real day: '+dt.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
-  return M.build({bars:prior.concat(today),T0,d,dOld,pc:prior[prior.length-1].c,sig,name,src:'file'});
-};
 }
 </script>
 
@@ -553,11 +488,11 @@ const IND=[
  {k:'e9',n:'EMA 9',c:'#f7e463'},{k:'e20',n:'EMA 20',c:'#8b9bff'},{k:'s200',n:'SMA 200',c:'#c58bff'},
  {k:'vw',n:'VWAP',c:'#ffffff'},{k:'or',n:'Opening range',c:'#7fd3ff'},{k:'pc',n:'Prior close',c:'#a3aedb'},{k:'vol',n:'Volume',c:'#3b4fd8'}
 ];
-const st={back:LS.get('back',true),acct:LS.get('acct',5000),ind:LS.get('ind',{e9:1,e20:1,s200:1,vw:1,or:1,pc:1,vol:1}),src:'syn'};
+const st={back:LS.get('back',true),acct:LS.get('acct',5000),ind:LS.get('ind',{e9:1,e20:1,s200:1,vw:1,or:1,pc:1,vol:1})};
 let stats=LS.get('stats',null);
 const freshStats=()=>({n:0,sum:0,taken:0,wins:0,eq:st.acct,start:st.acct,streak:0,winsSince:0,hist:[],readSum:0,readN:0,best:0,cw:0,cl:0,bw:0,sitN:0,sitOk:0});
 if(!stats||typeof stats.eq!=='number')stats=freshStats();
-let fileDays=[],S={sc:null,choice:null,stop:0,target:0,off:0,qty:LS.get('qty',1),shown:0,revealed:false,res:null},lastKind=-1;
+let S={sc:null,choice:null,stop:0,target:0,off:0,qty:LS.get('qty',1),shown:0,revealed:false,res:null},lastKind=-1;
 
 const cv=$('#cv'),cx=cv.getContext('2d');let view=null;
 
@@ -667,7 +602,7 @@ function renderStats(){
 function renderHist(){
   const h=stats.hist;
   if(!h.length){$('#hist').innerHTML='<p class="empty">Your trades show here once you take or pass on a chart.</p>';return}
-  $('#hist').innerHTML=`<table class="stack"><thead><tr><th>Time</th><th>Day</th><th>Your call</th><th>Result</th><th>Score</th><th></th></tr></thead><tbody>${h.slice(0,15).map((x,i)=>`<tr><td>${esc(x.t)}</td><td>${esc(x.name)}</td><td>${esc(x.ch)}</td><td class="${x.pnl>0?'p':x.pnl<0?'n':''}">${x.ch==='Sit out'?'$0':esc(money(x.pnl))}</td><td>${x.score}</td><td>${x.seed!=null?`<button class="sec rv" data-i="${i}">Review</button>`:''}</td></tr>`).join('')}</tbody></table>`;
+  $('#hist').innerHTML=`<table class="stack"><thead><tr><th>Time</th><th>Day</th><th>Your call</th><th>Result</th><th>Score</th><th></th></tr></thead><tbody>${h.slice(0,15).map((x,i)=>`<tr><td>${esc(x.t)}</td><td>${esc(x.name)}</td><td>${esc(x.ch)}</td><td class="${x.pnl>0?'p':x.pnl<0?'n':''}">${x.ch==='Sit out'?'$0':esc(money(x.pnl))}</td><td>${x.score}</td><td>${x.seed!=null&&x.src!=='file'?`<button class="sec rv" data-i="${i}">Review</button>`:''}</td></tr>`).join('')}</tbody></table>`;
 }
 
 function setChoice(c){
@@ -722,7 +657,7 @@ function finish(){
   else{stats.sitN=(stats.sitN||0)+1;if(sc.lab==='sit')stats.sitOk=(stats.sitOk||0)+1}
   buzz(!res?'tap':res.pnl>0?'ok':res.pnl<0?'bad':'tap');
   if(res){stats.taken++;if(res.pnl>0){stats.wins++;stats.winsSince++}stats.eq+=res.pnl;if(res.pnl<0){stats.streak++;stats.winsSince=0}else if(res.pnl>0&&stats.winsSince>=2)stats.streak=0}
-  stats.hist.unshift({t:tLabel((sc.d-sc.T0+1)*5),name:sc.name,ch,pnl:res?res.pnl:0,score:sc2.total,d:sc.d,d0:S.d0,seed:S.seed,prevKind:S.prevKind,src:S.src,nd:S.src==='file'?fileDays.length:0,choice:S.choice,stop:S.stop,target:S.target,off:S.off,qty:S.qty,eq:S.eqAt,back:st.back});
+  stats.hist.unshift({t:tLabel((sc.d-sc.T0+1)*5),name:sc.name,ch,pnl:res?res.pnl:0,score:sc2.total,d:sc.d,d0:S.d0,seed:S.seed,prevKind:S.prevKind,src:S.src,choice:S.choice,stop:S.stop,target:S.target,off:S.off,qty:S.qty,eq:S.eqAt,back:st.back});
   stats.hist=stats.hist.slice(0,40);
   LS.set('stats',stats);renderStats();renderHist();
   renderResult(sc2,false);
@@ -775,8 +710,8 @@ function renderResult(sc2,isReview){
 function openReview(i){
   const h=stats.hist[i];if(!h||h.seed==null)return;
   let sc;
-  if(h.src==='file'){if(fileDays.length!==h.nd){$('#fileMsg').textContent='Load the same file again to review that chart.';return}sc=D.fromFile(fileDays,h.seed)}
-  else sc=D.synthetic(h.seed,h.prevKind);
+  if(h.src==='file')return;
+  sc=D.synthetic(h.seed,h.prevKind);
   if(h.d!=null)D.atD(sc,h.d);else D.atD(sc,sc.dOld);
   S={sc,d0:h.d0!=null?h.d0:sc.d,choice:h.choice,stop:h.stop,target:h.target,off:h.off,qty:h.qty,shown:sc.T0+77,revealed:true,res:null,pc:null,seed:h.seed,prevKind:h.prevKind,src:h.src,eqAt:h.eq,o:null};
   if(h.choice!=='sit'){S.o={choice:h.choice,stop:h.stop,target:h.target,off:h.off,qty:h.qty,back:h.back!==false};S.res=D.simulate(sc,S.o);S.pc=D.planCalc(sc,S.o,h.eq)}
@@ -827,13 +762,11 @@ function stepFwd(){
 function deal(){
   const seed=(Math.random()*4294967296)>>>0;
   let sc,prevKind=-1;
-  if(st.src==='file'&&fileDays.length>=2)sc=D.fromFile(fileDays,seed);
-  else{prevKind=lastKind;sc=D.synthetic(seed,lastKind);lastKind=sc.kind}
+  prevKind=lastKind;sc=D.synthetic(seed,lastKind);lastKind=sc.kind;
   S={sc,d0:sc.d,choice:null,stop:0,target:0,off:S.off||0,qty:S.qty||1,shown:sc.d,revealed:false,res:null,pc:null,seed,prevKind,src:sc.src,eqAt:stats.eq,o:null};
   $('#res').classList.add('hide');$('#decide').classList.remove('hide');$('#plan').classList.add('hide');cv.classList.remove('plan');
   for(const b of document.querySelectorAll('.big')){b.disabled=false;b.setAttribute('aria-pressed','false')}
   $('#err').textContent='';$('#now').innerHTML=nowText();
-  $('#srcnote').textContent=sc.src==='file'?'Real bars from your file. The day and decision time are random.':'Made-up sessions modeled on a large index ETF\'s 5-minute days (trend days, chop, VWAP reclaims and rejections, gap fills, failed breakouts). They are not real prices. You can load your own 5-minute CSV under Settings.';
   $('#read').textContent='';stepInfo();
   draw();
 }
@@ -914,21 +847,8 @@ $('#iAcct').value=st.acct;
 $('#iBack').checked=st.back;
 $('#iBack').addEventListener('change',e=>{st.back=e.target.checked;LS.set('back',st.back)});
 $('#hist').addEventListener('click',e=>{const b=e.target.closest('.rv');if(b)openReview(+b.dataset.i)});
-$('#iAcct').addEventListener('change',e=>{const v=Math.max(100,Math.round(+e.target.value||0));st.acct=v;LS.set('acct',v);if(!stats.n){stats=freshStats();LS.set('stats',stats);renderStats();updatePlan()}else $('#fileMsg').textContent='New starting amount applies after you reset the score and account.'});
-$('#bReset').addEventListener('click',()=>{stats=freshStats();LS.set('stats',stats);renderStats();renderHist();updatePlan();$('#fileMsg').textContent='Score and account reset to '+usd(st.acct)+'.'});
-$('#iSrc').addEventListener('change',e=>{st.src=e.target.value;deal()});
-$('#iFile').addEventListener('change',e=>{
-  const f=e.target.files&&e.target.files[0];if(!f)return;
-  $('#fileMsg').textContent='Reading '+f.name+'…';
-  f.text().then(t=>{
-    const days=D.parseCSV(t);
-    if(days.length<2){$('#fileMsg').textContent='Could not find at least 2 full regular-session days (9:30 to 4:00 New York time) in that file.';return}
-    fileDays=days;const o=$('#iSrc').options[1];o.disabled=false;o.textContent=`Your file (${days.length} days)`;
-    $('#iSrc').value='file';st.src='file';
-    $('#fileMsg').textContent=`Loaded ${days.length} days, ${days[0].date} to ${days[days.length-1].date}. Charts now come from your file.`;
-    deal();
-  }).catch(()=>{$('#fileMsg').textContent='Could not read that file.'});
-});
+$('#iAcct').addEventListener('change',e=>{const v=Math.max(100,Math.round(+e.target.value||0));st.acct=v;LS.set('acct',v);if(!stats.n){stats=freshStats();LS.set('stats',stats);renderStats();updatePlan()}else $('#setMsg').textContent='New starting amount applies after you reset the score and account.'});
+$('#bReset').addEventListener('click',()=>{stats=freshStats();LS.set('stats',stats);renderStats();renderHist();updatePlan();$('#setMsg').textContent='Score and account reset to '+usd(st.acct)+'.'});
 
 $('#bHow').addEventListener('click',openHow);
 $('#bMenu').addEventListener('click',()=>openM('#mMenu'));

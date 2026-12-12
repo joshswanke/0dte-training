@@ -2,7 +2,7 @@
 
 Practice same-day options reads on 5-minute morning charts. Each chart opens between 9:45 and 10:40 with the rest of the day hidden. Step forward candle by candle until you see your setup (last entry 11:30), then take a call, a put or sit out. You get scored on read, plan, size and result, with a lesson and a breakdown of how the money came out.
 
-The charts are made up: sessions modeled on a large index ETF's 5-minute days, not real prices. Option prices are Black-Scholes estimates. You can load your own 5-minute CSV under Settings. Shipping real market data in a public app needs a data license, so the made-up charts are the default.
+The charts are made up: sessions modeled on a large index ETF's 5-minute days, not real prices. Option prices are Black-Scholes estimates. Shipping real market data in a public app needs a data license, so the app uses made-up charts only.
 
 Education only, not financial advice. The app shows this every time it opens (and again after 30 minutes away), with a short how-to after the first one (replayable from Settings).
 
