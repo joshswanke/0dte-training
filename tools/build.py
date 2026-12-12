@@ -18,7 +18,7 @@ assert n == 1, "Google Fonts stylesheet link not found"
 built_at = __import__("datetime").datetime.now(__import__("datetime").timezone.utc).strftime("%b %d, %Y %H:%M UTC")
 row_end = '<button class="sec" id="bDisc">Disclaimer</button>\n    </div>\n'
 assert src.count(row_end) == 1, "settings row not found"
-src = src.replace(row_end, row_end + f'    <p class="small" id="appVer">Version: {built_at}</p>\n')
+src = src.replace(row_end, row_end + f'    <p class="note" id="appVer">Version: {built_at}</p>\n')
 sw = ("<style>#updBar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;display:none;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:12px;background:#3b4fd8;color:#fff;font:600 15px 'Red Hat Text',sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4)}#updBar button{height:40px;padding:0 14px;border-radius:8px;border:0;background:#fff;color:#0b1433;font-weight:700}</style>\n"
       "<div id=\"updBar\" role=\"status\"><span>A new version is ready.</span><button type=\"button\" id=\"updGo\">Update</button></div>\n"
       "<script>\nif ('serviceWorker' in navigator) {\n"

@@ -1,5 +1,5 @@
 /* Offline support: caches the app so it runs with no signal. The cache name changes with every build. */
-var CACHE = 'spy-chart-drill-d59bec65';
+var CACHE = 'spy-chart-drill-ad70c0a4';
 var FILES = ['index.html', 'privacy.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'fonts/fonts.css', 'fonts/RedHatDisplay.woff2', 'fonts/RedHatText.woff2'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(['./'].concat(FILES).map(function (u) { return new Request(u, { cache: 'reload' }); })); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (keys) { return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });

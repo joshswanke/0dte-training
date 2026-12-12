@@ -90,6 +90,9 @@ td.p{color:var(--ok)}td.n{color:var(--dn)}
 .modal .box{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:440px;width:100%;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .modal p{margin:0 0 12px}
 .stats{cursor:pointer}
+.hdr-r{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap}
+.mlist{display:grid;gap:8px;margin:6px 0 14px}.mlist .sec{width:100%;height:50px;text-align:left;font-size:16px}
+.learn ul{margin:0 0 12px;padding-left:20px}.learn li{margin:0 0 6px}.learn .xbtn{float:right;margin:-6px -6px 0 8px;height:40px;min-width:44px;padding:0 10px}
 .sgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 16px;margin:8px 0 16px}
 .sgrid b{display:block;font:800 22px/1.1 "Red Hat Display",sans-serif}.sgrid span{font-size:13px;color:var(--mute)}
 h3{font:800 17px "Red Hat Display",sans-serif;margin:16px 0 6px}
@@ -105,6 +108,7 @@ kbd{font:12px "Red Hat Text",sans-serif;border:1px solid var(--line);border-radi
 .tiponly{display:none}
 @media(hover:none){.small{display:none}.tiponly{display:inline}}
 @media(max-width:600px){
+ .hdr-r{width:100%;justify-content:space-between}
  header{padding:10px 12px 6px;gap:6px 16px}h1{font-size:24px}header p{font-size:13px;line-height:1.35}
  .st b{font-size:18px}.st span{font-size:12px}.stats{gap:4px 16px}
  main{padding:0 8px;gap:10px}.lower{padding:0 8px}
@@ -126,7 +130,7 @@ kbd{font:12px "Red Hat Text",sans-serif;border:1px solid var(--line);border-radi
     <h1>0DTE Trainer</h1>
     <p>5-minute candles, the rest of the day hidden. Morning setups only, 9:45 to 11:30. Step forward a candle at a time until you see your trade, then call, put or sit out.</p>
   </div>
-  <div class="stats" id="stats" role="button" tabindex="0" title="Your stats"></div>
+  <div class="hdr-r"><div class="stats" id="stats" role="button" tabindex="0" title="Your stats"></div><button class="sec" id="bMenu" aria-haspopup="dialog">☰ Menu</button></div>
 </header>
 
 <main>
@@ -184,12 +188,14 @@ kbd{font:12px "Red Hat Text",sans-serif;border:1px solid var(--line);border-radi
       <button class="sec" id="bReset">Reset score and account</button>
     </div>
     <div class="row">
+      <button class="sec" id="bScore">Scoring and goals</button>
+      <button class="sec" id="bOpt">Options 101</button>
       <button class="sec" id="bHow">How it works</button>
       <button class="sec" id="bStats">Your stats</button>
       <button class="sec" id="bPriv">Privacy</button>
       <button class="sec" id="bDisc">Disclaimer</button>
     </div>
-    <p class="small" id="appVer">Version: Dec 12, 2026 16:53 UTC</p>
+    <p class="note" id="appVer">Version: Dec 12, 2026 17:13 UTC</p>
     <h2 style="margin-top:18px">Use your own data</h2>
     <label>5-minute or 1-minute bars (.csv, New York time)<input id="iFile" type="file" accept=".csv,.txt,text/csv"></label>
     <p class="small">Columns: date and time, open, high, low, close, volume. Exports from TradingView, FirstRate Data, Polygon and most brokers work. The file stays in your browser for this visit.</p>
@@ -217,6 +223,78 @@ kbd{font:12px "Red Hat Text",sans-serif;border:1px solid var(--line);border-radi
 <div class="modal hide" id="mStats" role="dialog" aria-modal="true" aria-labelledby="hStats"><div class="box">
   <h2 id="hStats">Your stats</h2>
   <div id="statsBody"></div>
+  <button class="go" data-close>Done</button>
+</div></div>
+
+<div class="modal hide" id="mMenu" role="dialog" aria-modal="true" aria-labelledby="hMenu"><div class="box">
+  <h2 id="hMenu">Menu</h2>
+  <div class="mlist">
+    <button class="sec" data-open="#mScore">Scoring and goals</button>
+    <button class="sec" data-open="#mOpt">Options 101</button>
+    <button class="sec" data-open="how">How it works</button>
+    <button class="sec" data-open="stats">Your stats</button>
+    <button class="sec" data-open="settings">Settings</button>
+    <button class="sec" data-open="#mPriv">Privacy</button>
+    <button class="sec" data-open="#mDisc">Disclaimer</button>
+  </div>
+  <button class="go" data-close>Close</button>
+</div></div>
+
+<div class="modal hide" id="mScore" role="dialog" aria-modal="true" aria-labelledby="hScore"><div class="box learn">
+  <button class="sec xbtn" data-close aria-label="Close">✕</button>
+  <h2 id="hScore">Scoring and goals</h2>
+  <p>Every chart is scored out of 100.</p>
+  <h3>How the 100 points split</h3>
+  <ul>
+    <li><b>Read, 40:</b> you picked the side the day went. Picking a side on a day that went nowhere gets 10, and the wrong side gets 0. Sitting out a day that went nowhere gets 40, and sitting out a real move gets 20.</li>
+    <li><b>Plan, 20:</b> 10 for a target at least 1.5 times as far as your stop (5 for 1 to 1.5 times). 5 for a stop between 0.06% and 0.6% of the price away. 5 for a target within the move the day can still reasonably make.</li>
+    <li><b>Size, 20:</b> 20 if the premium is 5% of your account or less, 14 up to 8%, 6 up to 10%, and 0 above that.</li>
+    <li><b>Result, 20:</b> 20 if the trade hit your target for a profit, 12 for any other profit, 6 for a small loss (under 10% of the premium), and 0 otherwise.</li>
+  </ul>
+  <h3>What to aim for</h3>
+  <p>Aim for an average of 75 or higher, then push toward 85.</p>
+  <p>Sitting out never scores below 68, so passing on most charts can keep your average high while your reads stay weak. Watch your win rate and good sit-outs in Your stats too.</p>
+  <h3>The win rate you need</h3>
+  <p>Breaking even depends on how much your winners make compared with what your losers cost:</p>
+  <ul>
+    <li><b>1 to 1:</b> win 50% of trades.</li>
+    <li><b>1.5 to 1</b> (make $150 for each $100 you risk): win 40%.</li>
+    <li><b>2 to 1:</b> win 33%.</li>
+  </ul>
+  <p>At about 1.5 to 1, aim to win 50 to 55% here. That leaves room for the days real trading goes worse than practice.</p>
+  <h3>The 5% rule</h3>
+  <p>Keep each trade's premium at 5% of your account or less. Losing streaks happen to everyone. At 5%, five full losses in a row still leave about three quarters of the account.</p>
+  <button class="go" data-close>Done</button>
+</div></div>
+
+<div class="modal hide" id="mOpt" role="dialog" aria-modal="true" aria-labelledby="hOpt"><div class="box learn">
+  <button class="sec xbtn" data-close aria-label="Close">✕</button>
+  <h2 id="hOpt">Options 101</h2>
+  <p>The basics you need for this trainer, in plain words. For learning only, not advice.</p>
+  <h3>Calls and puts</h3>
+  <p>A call gains value when the price goes up. A put gains value when the price goes down. When you buy either one, the most you can lose is what you paid.</p>
+  <h3>Premium</h3>
+  <p>The premium is the option's price. It is quoted per share, and one contract covers 100 shares, so a $1.20 premium costs $120 a contract. Your cost here is premium times contracts, and that is what the 5% size rule is measured on.</p>
+  <h3>Strike</h3>
+  <p>The strike is the price the option is tied to. At the money means the strike is close to the current price. Out of the money (a call strike above the price, or a put strike below it) is cheaper but needs a bigger move to pay. The Strike setting picks this.</p>
+  <h3>Expiry and 0DTE</h3>
+  <p>Every option has an end date. 0DTE means it expires today. At the close it is worth only how far it is in the money, and an out-of-the-money option goes to zero.</p>
+  <h3>Time decay (theta)</h3>
+  <p>Part of the premium pays for time. That part shrinks every minute, and fastest on the last day. If the price sits still, your option loses value.</p>
+  <h3>Implied volatility (IV)</h3>
+  <p>IV is how big a move the market is pricing in. Higher IV means pricier options. In real trading, when things calm down, IV drops and the premium can shrink even if the price doesn't move. This trainer keeps each day's volatility steady, so here your result comes from the price move and time decay.</p>
+  <h3>Delta</h3>
+  <p>Delta is roughly how much the option moves for a $1 move in the price. An at-the-money option has a delta near 0.50, so a $1 move changes the premium by about $0.50, or $50 a contract. Delta is lower further out of the money, and it rises as a trade goes your way.</p>
+  <h3>Why you can lose when the price goes your way</h3>
+  <p>If the move is small or slow, time decay can take more than delta gives back. That gets worse later in the day. In real trading, wide bid-ask spreads and IV drops cut into it too.</p>
+  <h3>How stops and targets work here</h3>
+  <ul>
+    <li>You set the stop and target as prices on the chart, not as option prices.</li>
+    <li>You fill at the open of the candle after you take the trade.</li>
+    <li>When the price touches your stop or target, the trade closes and the option is priced at that moment. A target that comes late can pay less than you expected, or even lose.</li>
+    <li>Before you take the trade, the plan box estimates the option profit or loss at your stop and target. The estimate assumes the stop comes about 10 minutes in and the target about 30.</li>
+    <li>You can also close if the option loses 50%, and every trade closes at 3:30.</li>
+  </ul>
   <button class="go" data-close>Done</button>
 </div></div>
 
@@ -617,7 +695,7 @@ function updatePlan(){
   if(err){$('#calc').innerHTML='';return}
   const p=D.planCalc(S.sc,opts(),stats.eq);
   const cls=p.pct>10?'bad':p.pct>5?'w':'';
-  $('#calc').innerHTML=`${p.K} ${S.choice==='call'?'call':'put'} ≈ $${p.prem.toFixed(2)} a contract<br>Cost ${usd(p.cost)} · <span class="${cls}">${p.pct.toFixed(1)}% of ${usd(stats.eq)}</span><br>At stop ≈ ${money(p.atStop)} · At target ≈ ${money(p.atTgt)}<br>Reward to risk <span class="${p.rr<1.5?'w':''}">${p.rr.toFixed(1)}R</span> · 1-sd move left today ±$${p.em.toFixed(2)}`;
+  $('#calc').innerHTML=`${p.K} ${S.choice==='call'?'call':'put'} ≈ $${p.prem.toFixed(2)} ($${(p.prem*100).toFixed(0)} a contract)<br>Cost ${usd(p.cost)} · <span class="${cls}">${p.pct.toFixed(1)}% of ${usd(stats.eq)}</span><br>At stop ≈ ${money(p.atStop)} · At target ≈ ${money(p.atTgt)}<br>Reward to risk <span class="${p.rr<1.5?'w':''}">${p.rr.toFixed(1)}R</span> · 1-sd move left today ±$${p.em.toFixed(2)}`;
 }
 
 function reveal(){
@@ -686,9 +764,11 @@ function renderResult(sc2,isReview){
     <p class="lesson">${esc(sc2.lesson)}</p>${streak}
     <h3>How the money came out</h3>
     ${breakdownHTML()}
+    <div class="row"><button class="sec" id="bScoreHelp">How scoring works</button></div>
     <button class="go" id="bNext" style="margin-top:14px">${isReview?'Back to drilling':'Next chart'}</button>`;
   $('#res').classList.remove('hide');$('#decide').classList.add('hide');
   $('#bNext').addEventListener('click',deal);
+  $('#bScoreHelp').addEventListener('click',()=>openM('#mScore'));
   if(!isReview)$('#bNext').focus({preventScroll:true});
   if(innerWidth<=920&&!isReview)$('#res').scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest'});
 }
@@ -852,6 +932,11 @@ $('#iFile').addEventListener('change',e=>{
 });
 
 $('#bHow').addEventListener('click',openHow);
+$('#bMenu').addEventListener('click',()=>openM('#mMenu'));
+$('#bScore').addEventListener('click',()=>openM('#mScore'));
+$('#bOpt').addEventListener('click',()=>openM('#mOpt'));
+for(const b of document.querySelectorAll('#mMenu [data-open]'))b.addEventListener('click',()=>{const t=b.dataset.open;$('#mMenu').classList.add('hide');
+  if(t==='how')openHow();else if(t==='stats')openStats();else if(t==='settings'){$('#iAcct').closest('section').scrollIntoView({behavior:'smooth',block:'start'});$('#bMenu').focus({preventScroll:true})}else openM(t)});
 $('#bStats').addEventListener('click',openStats);
 $('#stats').addEventListener('click',openStats);
 $('#stats').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openStats()}});
@@ -863,7 +948,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Da
 $('#bHowBack').addEventListener('click',()=>{if(howI>0){howI--;showHow()}});
 $('#bHowNext').addEventListener('click',()=>{if(howI<HOW.length-1){howI++;showHow()}else{LS.set('howSeen',1);closeM('#mHow')}});
 for(const b of document.querySelectorAll('[data-close]'))b.addEventListener('click',()=>closeM('#'+b.closest('.modal').id));
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){for(const id of['#mHow','#mStats','#mPriv'])if(!$(id).classList.contains('hide'))closeM(id);if(!$('#mDisc').classList.contains('hide')&&discOk)closeM('#mDisc')}},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){for(const id of['#mHow','#mStats','#mPriv','#mMenu','#mScore','#mOpt'])if(!$(id).classList.contains('hide'))closeM(id);if(!$('#mDisc').classList.contains('hide')&&discOk)closeM('#mDisc')}},true);
 renderChips();renderStats();renderHist();deal();
 openM('#mDisc');
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
