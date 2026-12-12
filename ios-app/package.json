@@ -1,0 +1,19 @@
+{
+  "name": "0dte-trainer-ios",
+  "private": true,
+  "version": "1.0.0",
+  "description": "iPhone wrapper for 0DTE Trainer, built with Capacitor. The app's files are bundled inside, so it runs offline.",
+  "scripts": {
+    "copy-web": "node scripts/copy-web.mjs",
+    "sync": "node scripts/copy-web.mjs && npx cap sync ios",
+    "open": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/haptics": "^9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
+}

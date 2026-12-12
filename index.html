@@ -10,11 +10,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="SPY Drill">
-<title>SPY chart drill</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<meta name="apple-mobile-web-app-title" content="0DTE Trainer">
+<title>0DTE Trainer</title>
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root{color-scheme:dark;--bg:#0b1433;--bg2:#101c47;--bg3:#16245a;--line:#26377a;--ink:#eef1ff;--mute:#a3aedb;--up:#4fc1c6;--dn:#e8452c;--acc:#f7e463;--blue:#3b4fd8;--ok:#7ddc8a}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
@@ -87,6 +85,12 @@ td.p{color:var(--ok)}td.n{color:var(--dn)}
 .sec{height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg3);cursor:pointer;font-weight:700}
 .small{font-size:13px;color:var(--mute);margin:8px 0 0}
 .hide{display:none!important}
+.modal{position:fixed;top:0;left:0;right:0;bottom:0;z-index:50;background:rgba(5,9,26,.82);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+.modal .box{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:440px;width:100%;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.modal p{margin:0 0 12px}
+.stats{cursor:pointer}
+.sgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 16px;margin:8px 0 16px}
+.sgrid b{display:block;font:800 22px/1.1 "Red Hat Display",sans-serif}.sgrid span{font-size:13px;color:var(--mute)}
 h3{font:800 17px "Red Hat Display",sans-serif;margin:16px 0 6px}
 table.bd{font-size:14px}table.bd th{width:40%;vertical-align:top;border:0;padding:4px 8px 4px 0}table.bd td{border:0;padding:4px 0}
 .ex{display:grid;gap:6px;font-size:13px;color:var(--mute);margin:10px 0 0}
@@ -118,18 +122,18 @@ kbd{font:12px "Red Hat Text",sans-serif;border:1px solid var(--line);border-radi
 <body>
 <header>
   <div>
-    <h1>SPY chart drill</h1>
+    <h1>0DTE Trainer</h1>
     <p>5-minute candles, the rest of the day hidden. Morning setups only, 9:45 to 11:30. Step forward a candle at a time until you see your trade, then call, put or sit out.</p>
   </div>
-  <div class="stats" id="stats"></div>
+  <div class="stats" id="stats" role="button" tabindex="0" title="Your stats"></div>
 </header>
 
 <main>
   <section class="chart">
     <div class="chips" id="chips"></div>
-    <canvas id="cv" aria-label="SPY 5-minute candlestick chart"></canvas>
+    <canvas id="cv" aria-label="5-minute candlestick chart"></canvas>
     <div class="read" id="read"></div>
-    <p class="note" id="srcnote">Synthetic sessions built to trade like SPY 5-minute days (trend days, chop, VWAP reclaims and rejections, gap fills, failed breakouts). They are not real prices. Load a real SPY 5-minute CSV under Settings to drill on real days.</p>
+    <p class="note" id="srcnote">Made-up sessions modeled on a large index ETF&#39;s 5-minute days (trend days, chop, VWAP reclaims and rejections, gap fills, failed breakouts). They are not real prices. You can load your own 5-minute CSV under Settings.</p>
   </section>
 
   <aside>
@@ -146,8 +150,8 @@ kbd{font:12px "Red Hat Text",sans-serif;border:1px solid var(--line);border-radi
       </div>
       <div id="plan" class="hide">
         <div class="f">
-          <label>Stop (SPY)<span class="stp"><button data-a="stop" data-d="-1" aria-label="Lower stop">−</button><input id="iStop" type="number" step="0.05" inputmode="decimal"><button data-a="stop" data-d="1" aria-label="Raise stop">+</button></span></label>
-          <label>Target (SPY)<span class="stp"><button data-a="target" data-d="-1" aria-label="Lower target">−</button><input id="iTgt" type="number" step="0.05" inputmode="decimal"><button data-a="target" data-d="1" aria-label="Raise target">+</button></span></label>
+          <label>Stop (price)<span class="stp"><button data-a="stop" data-d="-1" aria-label="Lower stop">−</button><input id="iStop" type="number" step="0.05" inputmode="decimal"><button data-a="stop" data-d="1" aria-label="Raise stop">+</button></span></label>
+          <label>Target (price)<span class="stp"><button data-a="target" data-d="-1" aria-label="Lower target">−</button><input id="iTgt" type="number" step="0.05" inputmode="decimal"><button data-a="target" data-d="1" aria-label="Raise target">+</button></span></label>
           <label>Strike<select id="iStrike"><option value="0">At the money</option><option value="1">$1 out of the money</option><option value="2">$2 out of the money</option></select></label>
           <label>Contracts<input id="iQty" type="number" min="1" max="50" step="1" value="1" inputmode="numeric"></label>
         </div>
@@ -177,14 +181,49 @@ kbd{font:12px "Red Hat Text",sans-serif;border:1px solid var(--line);border-radi
     <div class="row">
       <button class="sec" id="bReset">Reset score and account</button>
     </div>
-    <h2 style="margin-top:18px">Use real SPY data</h2>
-    <label>SPY 5-minute or 1-minute bars (.csv, New York time)<input id="iFile" type="file" accept=".csv,.txt,text/csv"></label>
+    <div class="row">
+      <button class="sec" id="bHow">How it works</button>
+      <button class="sec" id="bStats">Your stats</button>
+      <button class="sec" id="bPriv">Privacy</button>
+      <button class="sec" id="bDisc">Disclaimer</button>
+    </div>
+    <h2 style="margin-top:18px">Use your own data</h2>
+    <label>5-minute or 1-minute bars (.csv, New York time)<input id="iFile" type="file" accept=".csv,.txt,text/csv"></label>
     <p class="small">Columns: date and time, open, high, low, close, volume. Exports from TradingView, FirstRate Data, Polygon and most brokers work. The file stays in your browser for this visit.</p>
     <label style="margin-top:10px">Chart source<select id="iSrc"><option value="syn">Synthetic sessions</option><option value="file" disabled>Your file (none loaded)</option></select></label>
     <p class="small" id="fileMsg"></p>
     <p class="small">Scoring: Read 40 (did the next 2 hours move 0.3% your way first), Plan 20 (stop and target placement), Size 20 (premium vs account), Result 20. Option prices are estimates from Black-Scholes, not market quotes.</p>
   </section>
 </div>
+
+<div class="modal hide" id="mDisc" role="dialog" aria-modal="true" aria-labelledby="hDisc"><div class="box">
+  <h2 id="hDisc">Practice only</h2>
+  <p>0DTE Trainer is for practice and education only. It is not financial advice, and nothing in it is a recommendation to buy or sell anything.</p>
+  <p>The charts are made up. They are modeled on a large index ETF's 5-minute days, but they are not real prices, and option prices are estimates.</p>
+  <p>Trading options, and same-day options most of all, can lose your whole premium quickly. How you do in a simulator does not predict how you will do with real money.</p>
+  <button class="go" id="bDiscOk">I understand</button>
+</div></div>
+
+<div class="modal hide" id="mHow" role="dialog" aria-modal="true" aria-labelledby="hHow"><div class="box">
+  <p class="small" id="howN" style="margin:0 0 4px"></p>
+  <h2 id="hHow"></h2>
+  <p id="howT"></p>
+  <div class="row" style="justify-content:space-between"><button class="sec" id="bHowBack">Back</button><button class="go" id="bHowNext" style="width:auto;padding:0 22px">Next</button></div>
+</div></div>
+
+<div class="modal hide" id="mStats" role="dialog" aria-modal="true" aria-labelledby="hStats"><div class="box">
+  <h2 id="hStats">Your stats</h2>
+  <div id="statsBody"></div>
+  <button class="go" data-close>Done</button>
+</div></div>
+
+<div class="modal hide" id="mPriv" role="dialog" aria-modal="true" aria-labelledby="hPriv"><div class="box">
+  <h2 id="hPriv">Privacy</h2>
+  <p>0DTE Trainer does not collect, send or sell any data. There are no accounts, ads, analytics or trackers.</p>
+  <p>Your settings, scores and trade history are kept only on this device, in the app's local storage. Reset score and account erases them, and so does deleting the app.</p>
+  <p>A CSV file you load is read on this device and is not uploaded anywhere.</p>
+  <button class="go" data-close>Done</button>
+</div></div>
 
 <script>
 /* ---------- pure logic: data, indicators, pricing, scoring ---------- */
@@ -341,7 +380,7 @@ M.score=(sc,o,res,pc)=>{
   else if(lab!=='sit'&&lab!==o.choice)lesson=wrongSide?`${isC?'Calls below VWAP with the 9 EMA under the 20':'Puts above VWAP with the 9 EMA over the 20'}. That side belongs to the ${isC?'sellers':'buyers'}.`:'Price went the other way. Let the market show direction first, then enter on a hold at a level.';
   else if(lab==='sit')lesson=cx.crosses>=3?`VWAP got crossed ${cx.crosses} times in the last hour. That is chop: stay out.`:cx.lunch?'Lunch window chop (11:30 to 1:30). Trade less or not at all.':'No clean move followed. On days like this, a stop at the level that proves you wrong keeps the damage small.';
   else if(res.why==='stop'||res.why==='backstop')lesson=`Right direction, but you got shaken out. Put the stop where the idea is wrong (past VWAP ${cx.vw.toFixed(2)} or the 20 EMA ${cx.e20.toFixed(2)}), not just past the last candle.`;
-  else if(res.why==='target'&&res.pnl<=0)lesson=`SPY hit your target, but it took ${heldTxt}. Time decay ate more than the move paid. 0DTE premium melts every minute, so a target has to come fast or it isn't worth holding for.`;
+  else if(res.why==='target'&&res.pnl<=0)lesson=`Price hit your target, but it took ${heldTxt}. Time decay ate more than the move paid. 0DTE premium melts every minute, so a target has to come fast or it isn't worth holding for.`;
   else if(pc.rr<1.5)lesson=`Right call, but the target was only ${pc.rr.toFixed(1)}R. Aim for at least 1.5 times the stop.`;
   else if(pc.pct>5)lesson=`Good read. Size ran ${pc.pct.toFixed(1)}% of the account, over the 5% line.`;
   else if(res.why==='target')lesson='Clean: right side of VWAP, stop and target set before entry, size inside 5%. That is the whole plan working together.';
@@ -436,7 +475,7 @@ const IND=[
 ];
 const st={back:LS.get('back',true),acct:LS.get('acct',3880),ind:LS.get('ind',{e9:1,e20:1,s200:1,vw:1,or:1,pc:1,vol:1}),src:'syn'};
 let stats=LS.get('stats',null);
-const freshStats=()=>({n:0,sum:0,taken:0,wins:0,eq:st.acct,start:st.acct,streak:0,winsSince:0,hist:[]});
+const freshStats=()=>({n:0,sum:0,taken:0,wins:0,eq:st.acct,start:st.acct,streak:0,winsSince:0,hist:[],readSum:0,readN:0,best:0,cw:0,cl:0,bw:0,sitN:0,sitOk:0});
 if(!stats||typeof stats.eq!=='number')stats=freshStats();
 let fileDays=[],S={sc:null,choice:null,stop:0,target:0,off:0,qty:LS.get('qty',1),shown:0,revealed:false,res:null},lastKind=-1;
 
@@ -527,7 +566,7 @@ const ro=new ResizeObserver(()=>draw());ro.observe(cv);
 
 function nowText(){
   const sc=S.sc,i=sc.d,q=sc.bars[i],m=(i-sc.T0+1)*5;
-  return`<b>${tLabel(m)} · SPY ${q.c.toFixed(2)}</b>VWAP ${sc.vw[i].toFixed(2)} · EMA 9 ${sc.e9[i].toFixed(2)} · EMA 20 ${sc.e20[i].toFixed(2)}${sc.s200[i]?' · SMA 200 '+sc.s200[i].toFixed(2):''}<br>Prior close ${sc.pc.toFixed(2)} · Opening range ${sc.orl.toFixed(2)} to ${sc.orh.toFixed(2)}`;
+  return`<b>${tLabel(m)} · ${q.c.toFixed(2)}</b>VWAP ${sc.vw[i].toFixed(2)} · EMA 9 ${sc.e9[i].toFixed(2)} · EMA 20 ${sc.e20[i].toFixed(2)}${sc.s200[i]?' · SMA 200 '+sc.s200[i].toFixed(2):''}<br>Prior close ${sc.pc.toFixed(2)} · Opening range ${sc.orl.toFixed(2)} to ${sc.orh.toFixed(2)}`;
 }
 
 function renderStats(){
@@ -547,7 +586,7 @@ function renderHist(){
 
 function setChoice(c){
   if(S.revealed)return;
-  S.choice=c;
+  S.choice=c;buzz('tap');
   for(const[id,v]of[['#bCall','call'],['#bPut','put'],['#bSit','sit']])$(id).setAttribute('aria-pressed',String(c===v));
   if(c==='sit'){reveal();return}
   const e=S.sc.bars[S.sc.d].c,sg=c==='call'?1:-1,r5=v=>Math.round(v*20)/20;
@@ -576,7 +615,7 @@ function reveal(){
   const sc=S.sc;
   S.eqAt=stats.eq;
   if(S.choice==='call'||S.choice==='put'){if(valid())return;S.o=opts();S.res=D.simulate(sc,S.o);S.pc=D.planCalc(sc,S.o,stats.eq)}
-  S.revealed=true;cv.classList.remove('plan');$('#bGo').disabled=true;$('#bStep').disabled=true;
+  S.revealed=true;buzz('heavy');cv.classList.remove('plan');$('#bGo').disabled=true;$('#bStep').disabled=true;
   for(const b of document.querySelectorAll('.big'))b.disabled=true;
   const end=sc.T0+77;
   if(reduce){S.shown=end;draw();finish();return}
@@ -592,6 +631,10 @@ function finish(){
   const sc=S.sc,res=S.res,sc2=D.score(sc,{choice:S.choice},res,S.pc);
   const ch=S.choice==='sit'?'Sit out':S.choice==='call'?'Call':'Put';
   stats.n++;stats.sum+=sc2.total;
+  stats.readSum=(stats.readSum||0)+sc2.read;stats.readN=(stats.readN||0)+1;stats.best=Math.max(stats.best||0,sc2.total);
+  if(res){if(res.pnl>0){stats.cw=(stats.cw||0)+1;stats.cl=0;stats.bw=Math.max(stats.bw||0,stats.cw)}else if(res.pnl<0){stats.cl=(stats.cl||0)+1;stats.cw=0}}
+  else{stats.sitN=(stats.sitN||0)+1;if(sc.lab==='sit')stats.sitOk=(stats.sitOk||0)+1}
+  buzz(!res?'tap':res.pnl>0?'ok':res.pnl<0?'bad':'tap');
   if(res){stats.taken++;if(res.pnl>0){stats.wins++;stats.winsSince++}stats.eq+=res.pnl;if(res.pnl<0){stats.streak++;stats.winsSince=0}else if(res.pnl>0&&stats.winsSince>=2)stats.streak=0}
   stats.hist.unshift({t:tLabel((sc.d-sc.T0+1)*5),name:sc.name,ch,pnl:res?res.pnl:0,score:sc2.total,d:sc.d,d0:S.d0,seed:S.seed,prevKind:S.prevKind,src:S.src,nd:S.src==='file'?fileDays.length:0,choice:S.choice,stop:S.stop,target:S.target,off:S.off,qty:S.qty,eq:S.eqAt,back:st.back});
   stats.hist=stats.hist.slice(0,40);
@@ -604,22 +647,22 @@ function breakdownHTML(){
   if(!res)return'<p class="small">No trade, so nothing gained or lost.</p>';
   const o=S.o,bd=D.breakdown(sc,o,res),side=S.choice;
   const rows=[
-    ['Filled',`${o.qty} × ${res.K} ${side} at $${res.prem.toFixed(2)} (${usd(res.prem*100*o.qty)} paid) at ${tLabel(bd.m0)}, SPY ${res.e.toFixed(2)}`],
-    ['Out',`${WHY[res.why]} at ${tLabel(Math.floor(res.exM/5)*5===res.exM?res.exM-5:Math.floor(res.exM/5)*5)}, SPY ${res.ex.toFixed(2)}, option worth $${res.xv.toFixed(2)}`],
-    ['SPY move',`${money(bd.move)} (what the move alone was worth)`],
+    ['Filled',`${o.qty} × ${res.K} ${side} at $${res.prem.toFixed(2)} (${usd(res.prem*100*o.qty)} paid) at ${tLabel(bd.m0)}, price ${res.e.toFixed(2)}`],
+    ['Out',`${WHY[res.why]} at ${tLabel(Math.floor(res.exM/5)*5===res.exM?res.exM-5:Math.floor(res.exM/5)*5)}, price ${res.ex.toFixed(2)}, option worth $${res.xv.toFixed(2)}`],
+    ['Price move',`${money(bd.move)} (what the move alone was worth)`],
     [`Time decay, ${dur(bd.held)}`,money(bd.decay)],
     ['Total',`${money(res.pnl)}`]
   ];
   let note='';
-  if(bd.later!=null)note=`SPY reached your target at ${tLabel(bd.later)}, but the trade was already closed by the ${res.why==='backstop'?'50% option exit, which you can turn off in the trade panel':'3:30 close'}.`;
-  else if(res.why==='target'&&res.pnl<=0)note=`SPY did reach your target, but it took ${dur(bd.held)}. Over that time the option lost more to time decay than the move added, so the trade still lost money.`;
-  else if(res.why==='stop')note='SPY touched your stop level, so the trade closed there.';
+  if(bd.later!=null)note=`Price reached your target at ${tLabel(bd.later)}, but the trade was already closed by the ${res.why==='backstop'?'50% option exit, which you can turn off in the trade panel':'3:30 close'}.`;
+  else if(res.why==='target'&&res.pnl<=0)note=`Price did reach your target, but it took ${dur(bd.held)}. Over that time the option lost more to time decay than the move added, so the trade still lost money.`;
+  else if(res.why==='stop')note='Price touched your stop level, so the trade closed there.';
   return`<table class="bd">${rows.map(([a,b])=>`<tr><th>${esc(a)}</th><td>${esc(b)}</td></tr>`).join('')}</table>`+(note?`<p class="lesson" style="border-color:#8b9bff">${esc(note)}</p>`:'')+'<p class="small">Option values are Black-Scholes estimates from the day\'s volatility, not market quotes.</p>';
 }
 
 function renderResult(sc2,isReview){
   const sc=S.sc,res=S.res,o=S.o;
-  const mv=sc.move,dirTxt=`${(sc.hEnd-sc.d)*5>=120?"Next 2 hours":"From entry to 3:30"}: SPY ${mv>=0?'+':'−'}$${Math.abs(mv).toFixed(2)} (up to +$${sc.mfeUp.toFixed(2)}, down to −$${sc.mfeDn.toFixed(2)})`;
+  const mv=sc.move,dirTxt=`${(sc.hEnd-sc.d)*5>=120?"Next 2 hours":"From entry to 3:30"}: ${mv>=0?'+':'−'}$${Math.abs(mv).toFixed(2)} (up to +$${sc.mfeUp.toFixed(2)}, down to −$${sc.mfeDn.toFixed(2)})`;
   const best=sc.lab==='sit'?'Best play: sit out':`Best play: ${sc.lab}`;
   const bar=(n,v,mx)=>`<div class="bar"><span>${n}</span><div><i style="width:${v/mx*100}%"></i></div><span>${v}/${mx}</span></div>`;
   const streak=!isReview&&res&&stats.streak>=3?`<p class="streak">${stats.streak} losses in a row. Cut to half size until you have 2 winners.</p>`:'';
@@ -654,6 +697,35 @@ function openReview(i){
   document.querySelector('.chart').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
 }
 
+function buzz(t){
+  try{
+    const C=window.Capacitor,H=C&&((C.Plugins&&C.Plugins.Haptics)||(C.registerPlugin&&C.registerPlugin('Haptics')));
+    if(H&&C.isNativePlatform&&C.isNativePlatform()){
+      if(t==='ok')H.notification({type:'SUCCESS'});else if(t==='bad')H.notification({type:'ERROR'});else H.impact({style:t==='heavy'?'MEDIUM':'LIGHT'});
+    }else if(navigator.vibrate)navigator.vibrate(t==='ok'?[12,50,12]:t==='bad'?40:t==='heavy'?20:8);
+  }catch(e){}
+}
+let lastFocus=null;
+function openM(id){lastFocus=document.activeElement;$(id).classList.remove('hide');const f=$(id).querySelector('button');if(f)f.focus({preventScroll:true})}
+function closeM(id){$(id).classList.add('hide');if(lastFocus&&lastFocus.focus)lastFocus.focus({preventScroll:true})}
+const HOW=[
+  ['Read the morning','Each chart opens between 9:45 and 10:40, with the rest of the day hidden. The lines are EMA 9, EMA 20, SMA 200, VWAP and the opening range. Tap a chip above the chart to hide or show one.'],
+  ['Wait for your setup','Tap Next candle, or swipe left on the chart, to see one more 5-minute candle. You can wait until 11:30, the last entry.'],
+  ['Make the call','Pick Call, Put or Sit out. For a trade, set your stop and target (tap or drag on the chart), the strike and how many contracts, then tap Take the trade. You fill at the next candle\'s open.'],
+  ['See what happened','The rest of the day plays out. You get a score for your read, plan, size and result, a short lesson, and a breakdown of how the money came out. Review any past chart from Your last trades.']
+];
+let howI=0;
+function showHow(){const[h,t]=HOW[howI];$('#howN').textContent=`${howI+1} of ${HOW.length}`;$('#hHow').textContent=h;$('#howT').textContent=t;$('#bHowBack').style.visibility=howI?'visible':'hidden';$('#bHowNext').textContent=howI===HOW.length-1?'Start drilling':'Next'}
+function openHow(){howI=0;showHow();openM('#mHow')}
+function openStats(){
+  const pct=(a,b)=>b?Math.round(a/b*100)+'%':'–',pnl=stats.eq-stats.start;
+  const cur=stats.cw?`${stats.cw} win${stats.cw>1?'s':''}`:stats.cl?`${stats.cl} loss${stats.cl>1?'es':''}`:'–';
+  const rows=[['Charts drilled',stats.n],['Trades taken',stats.taken],['Win rate',pct(stats.wins,stats.taken)],['Average score',stats.n?Math.round(stats.sum/stats.n):'–'],
+    ['Average read (of 40)',stats.readN?Math.round(stats.readSum/stats.readN):'–'],['Best score',stats.n?stats.best||0:'–'],['Sim P&L',stats.n?money(pnl):'–'],['Current streak',cur],
+    ['Best win streak',stats.bw||0],['Good sit-outs',stats.sitN?`${stats.sitOk||0} of ${stats.sitN}`:'–']];
+  $('#statsBody').innerHTML=`<div class="sgrid">${rows.map(([a,v])=>`<div><b>${esc(String(v))}</b><span>${a}</span></div>`).join('')}</div>`+'<p class="small">Stats count from your last reset. Good sit-outs are charts you passed on where nothing clean followed.</p>';
+  openM('#mStats');
+}
 function stepInfo(){
   const sc=S.sc,n=sc.d-S.d0,atMax=sc.d>=D.maxD(sc);
   $('#bStep').disabled=S.revealed||atMax;
@@ -661,7 +733,7 @@ function stepInfo(){
 }
 function stepFwd(){
   if(S.revealed||S.sc.d>=D.maxD(S.sc))return;
-  D.setD(S.sc,S.sc.d+1);S.shown=S.sc.d;
+  D.setD(S.sc,S.sc.d+1);S.shown=S.sc.d;buzz('tap');
   $('#now').innerHTML=nowText();stepInfo();updatePlan();draw();
 }
 function deal(){
@@ -673,7 +745,7 @@ function deal(){
   $('#res').classList.add('hide');$('#decide').classList.remove('hide');$('#plan').classList.add('hide');cv.classList.remove('plan');
   for(const b of document.querySelectorAll('.big')){b.disabled=false;b.setAttribute('aria-pressed','false')}
   $('#err').textContent='';$('#now').innerHTML=nowText();
-  $('#srcnote').textContent=sc.src==='file'?'Real SPY bars from your file. The day and decision time are random.':'Synthetic sessions built to trade like SPY 5-minute days (trend days, chop, VWAP reclaims and rejections, gap fills, failed breakouts). They are not real prices. Load a real SPY 5-minute CSV under Settings to drill on real days.';
+  $('#srcnote').textContent=sc.src==='file'?'Real bars from your file. The day and decision time are random.':'Made-up sessions modeled on a large index ETF\'s 5-minute days (trend days, chop, VWAP reclaims and rejections, gap fills, failed breakouts). They are not real prices. You can load your own 5-minute CSV under Settings.';
   $('#read').textContent='';stepInfo();
   draw();
 }
@@ -718,6 +790,7 @@ cv.addEventListener('pointerup',ev=>{
 const endDrag=()=>{drag=false};cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
 
 document.addEventListener('keydown',e=>{
+  if(document.querySelector('.modal:not(.hide)'))return;
   if(e.target.matches('input,select,textarea')&&e.key!=='Enter')return;
   const k=e.key.toLowerCase();
   if(!S.revealed){if(k==='arrowright'&&!e.target.matches('input,select,textarea')){e.preventDefault();stepFwd()}else if(k==='c')setChoice('call');else if(k==='p')setChoice('put');else if(k==='s')setChoice('sit');else if(k==='enter'&&(S.choice==='call'||S.choice==='put')){e.preventDefault();reveal()}}
@@ -744,7 +817,19 @@ $('#iFile').addEventListener('change',e=>{
   }).catch(()=>{$('#fileMsg').textContent='Could not read that file.'});
 });
 
+$('#bHow').addEventListener('click',openHow);
+$('#bStats').addEventListener('click',openStats);
+$('#stats').addEventListener('click',openStats);
+$('#stats').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openStats()}});
+$('#bPriv').addEventListener('click',()=>openM('#mPriv'));
+$('#bDisc').addEventListener('click',()=>openM('#mDisc'));
+$('#bDiscOk').addEventListener('click',()=>{closeM('#mDisc');if(!LS.get('agreed',0)){LS.set('agreed',1);if(!LS.get('howSeen',0))openHow()}});
+$('#bHowBack').addEventListener('click',()=>{if(howI>0){howI--;showHow()}});
+$('#bHowNext').addEventListener('click',()=>{if(howI<HOW.length-1){howI++;showHow()}else{LS.set('howSeen',1);closeM('#mHow')}});
+for(const b of document.querySelectorAll('[data-close]'))b.addEventListener('click',()=>closeM('#'+b.closest('.modal').id));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){for(const id of['#mHow','#mStats','#mPriv'])if(!$(id).classList.contains('hide'))closeM(id);if(!$('#mDisc').classList.contains('hide')&&LS.get('agreed',0))closeM('#mDisc')}},true);
 renderChips();renderStats();renderHist();deal();
+if(!LS.get('agreed',0))openM('#mDisc');else if(!LS.get('howSeen',0))openHow();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
 }
 </script>

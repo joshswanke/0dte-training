@@ -2,3 +2,5 @@
 tools
 wrangler.jsonc
 README.md
+ios-app
+.gitignore
