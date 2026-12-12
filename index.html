@@ -37,6 +37,7 @@ main{max-width:1240px;margin:0 auto;padding:0 16px;display:grid;grid-template-co
 canvas{width:100%;height:clamp(330px,60vh,640px);display:block;border-radius:8px}
 canvas{touch-action:pan-y}
 canvas.plan{touch-action:none;cursor:crosshair}
+.zoomr{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}.zoomr .sec{height:40px;min-width:44px;padding:0 12px}.zoomr span{font-size:13px;color:var(--mute)}
 .read{font-size:13px;color:var(--mute);min-height:20px;margin-top:4px;font-variant-numeric:tabular-nums}
 .note{font-size:13px;color:var(--mute);margin:6px 2px 0}
 aside{display:flex;flex-direction:column;gap:12px}
@@ -132,6 +133,7 @@ kbd{font:12px "Red Hat Text",sans-serif;border:1px solid var(--line);border-radi
   <section class="chart">
     <div class="chips" id="chips"></div>
     <canvas id="cv" aria-label="5-minute candlestick chart"></canvas>
+    <div class="zoomr hide" id="zoomr"><button class="sec" id="bZOut" aria-label="Zoom out">−</button><button class="sec" id="bZIn" aria-label="Zoom in">+</button><button class="sec" id="bZRes">Reset zoom</button><span id="zTip">Pinch or scroll to zoom, drag to move.</span></div>
     <div class="read" id="read"></div>
     <p class="note" id="srcnote">Made-up sessions modeled on a large index ETF&#39;s 5-minute days (trend days, chop, VWAP reclaims and rejections, gap fills, failed breakouts). They are not real prices. You can load your own 5-minute CSV under Settings.</p>
   </section>
@@ -473,7 +475,7 @@ const IND=[
  {k:'e9',n:'EMA 9',c:'#f7e463'},{k:'e20',n:'EMA 20',c:'#8b9bff'},{k:'s200',n:'SMA 200',c:'#c58bff'},
  {k:'vw',n:'VWAP',c:'#ffffff'},{k:'or',n:'Opening range',c:'#7fd3ff'},{k:'pc',n:'Prior close',c:'#a3aedb'},{k:'vol',n:'Volume',c:'#3b4fd8'}
 ];
-const st={back:LS.get('back',true),acct:LS.get('acct',3880),ind:LS.get('ind',{e9:1,e20:1,s200:1,vw:1,or:1,pc:1,vol:1}),src:'syn'};
+const st={back:LS.get('back',true),acct:LS.get('acct',5000),ind:LS.get('ind',{e9:1,e20:1,s200:1,vw:1,or:1,pc:1,vol:1}),src:'syn'};
 let stats=LS.get('stats',null);
 const freshStats=()=>({n:0,sum:0,taken:0,wins:0,eq:st.acct,start:st.acct,streak:0,winsSince:0,hist:[],readSum:0,readN:0,best:0,cw:0,cl:0,bw:0,sitN:0,sitOk:0});
 if(!stats||typeof stats.eq!=='number')stats=freshStats();
@@ -494,25 +496,27 @@ function draw(){
   if(!W||!H)return;
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
   cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
-  const b=sc.bars,T0=sc.T0,PR=Math.min(cv.clientWidth<600?12:24,T0),start=T0-PR,slots=PR+(S.revealed?78:36),last=S.shown;
+  const b=sc.bars,T0=sc.T0,PR=Math.min(cv.clientWidth<600?12:24,T0),zm=S.revealed&&S.zoom?S.zoom:null,start=zm?zm.a:T0-PR,slots=zm?zm.n:PR+(S.revealed?78:36),last=S.shown,i0=Math.max(0,Math.floor(start)),i1=Math.min(last,Math.ceil(start+slots));
   const L=4,R=60,T=8,B=22,volH=st.ind.vol?Math.round((H-T-B)*.15):0,pH=H-T-B-volH-(volH?6:0);
   const bw=(W-L-R)/slots,X=i=>L+(i-start+.5)*bw;
   let lo=Infinity,hi=-Infinity;
-  for(let i=start;i<=last;i++){lo=Math.min(lo,b[i].l);hi=Math.max(hi,b[i].h)}
+  for(let i=i0;i<=i1;i++){lo=Math.min(lo,b[i].l);hi=Math.max(hi,b[i].h)}
+  if(!isFinite(lo)){lo=b[last].l;hi=b[last].h}
   const ex=[];
-  if(S.choice==='call'||S.choice==='put')ex.push(S.stop,S.target);
-  if(st.ind.vw&&sc.vw[Math.max(T0,Math.min(last,b.length-1))])ex.push(sc.vw[last]);
-  if(st.ind.pc&&Math.abs(sc.pc-(lo+hi)/2)<(hi-lo)*1.2)ex.push(sc.pc);
+  if(!zm&&(S.choice==='call'||S.choice==='put'))ex.push(S.stop,S.target);
+  if(!zm&&st.ind.vw&&sc.vw[Math.max(T0,Math.min(last,b.length-1))])ex.push(sc.vw[last]);
+  if(!zm&&st.ind.pc&&Math.abs(sc.pc-(lo+hi)/2)<(hi-lo)*1.2)ex.push(sc.pc);
   for(const p of ex){if(isFinite(p)){lo=Math.min(lo,p);hi=Math.max(hi,p)}}
   const pad=Math.max((hi-lo)*.07,.2);lo-=pad;hi+=pad;
   const Y=p=>T+(hi-p)/(hi-lo)*pH;
-  view={X,Y,inv:y=>hi-(y-T)/pH*(hi-lo),idx:x=>Math.floor((x-L)/bw)+start,start,T,pH};
+  view={X,Y,inv:y=>hi-(y-T)/pH*(hi-lo),idx:x=>Math.floor((x-L)/bw+start),start,T,pH};
   // grid
   cx.font='12px "Red Hat Text",sans-serif';cx.textBaseline='middle';
   const step=niceStep((hi-lo)/6);
   for(let p=Math.ceil(lo/step)*step;p<=hi;p+=step){const y=Math.round(Y(p))+.5;cx.strokeStyle='rgba(120,140,220,.13)';cx.lineWidth=1;cx.beginPath();cx.moveTo(L,y);cx.lineTo(W-R,y);cx.stroke();cx.fillStyle='#a3aedb';cx.fillText(p.toFixed(step<1?2:0),W-R+6,y)}
   // prior day shade + divider
-  if(PR){cx.fillStyle='rgba(0,0,0,.18)';cx.fillRect(L,T,PR*bw,pH+volH+6);cx.fillStyle='#a3aedb';cx.textBaseline='alphabetic';cx.fillText('prior day',L+4,T+14)}
+  cx.save();cx.beginPath();cx.rect(L,T,W-R-L,pH+volH+6);cx.clip();
+  {const pw=(T0-start)*bw;if(pw>0){cx.fillStyle='rgba(0,0,0,.18)';cx.fillRect(L,T,pw,pH+volH+6);if(pw>60){cx.fillStyle='#a3aedb';cx.textBaseline='alphabetic';cx.fillText('prior day',L+4,T+14)}}}
   // hidden region
   const xd=X(sc.d)+bw/2;
   if(!S.revealed){
@@ -527,23 +531,25 @@ function draw(){
     cx.strokeStyle='rgba(247,228,99,.6)';cx.setLineDash([3,3]);cx.beginPath();cx.moveTo(xd,T);cx.lineTo(xd,T+pH);cx.stroke();cx.setLineDash([]);
     if(S.d0!=null&&S.d0<sc.d){const x0=X(S.d0)+bw/2;cx.strokeStyle='rgba(163,174,219,.5)';cx.setLineDash([2,4]);cx.beginPath();cx.moveTo(x0,T);cx.lineTo(x0,T+pH);cx.stroke();cx.setLineDash([]);cx.fillStyle='#a3aedb';cx.textBaseline='alphabetic';cx.fillText('chart started',Math.max(L+2,x0-cx.measureText('chart started').width-4),T+28)}
   }
+  cx.restore();
   // volume
-  if(volH){let mv=0;for(let i=start;i<=last;i++)mv=Math.max(mv,b[i].v);const vb=T+pH+6+volH;
-    for(let i=start;i<=last;i++){const h=b[i].v/mv*volH;cx.fillStyle=b[i].c>=b[i].o?'rgba(79,193,198,.45)':'rgba(232,69,44,.45)';cx.fillRect(X(i)-Math.max(1,bw*.31),vb-h,Math.max(1,bw*.62),h)}}
+  if(volH){let mv=0;for(let i=i0;i<=i1;i++)mv=Math.max(mv,b[i].v);const vb=T+pH+6+volH;
+    for(let i=i0;i<=i1;i++){const h=b[i].v/mv*volH;cx.fillStyle=b[i].c>=b[i].o?'rgba(79,193,198,.45)':'rgba(232,69,44,.45)';cx.fillRect(X(i)-Math.max(1,bw*.31),vb-h,Math.max(1,bw*.62),h)}}
   // indicators
   const line=(arr,col,dash,from,w)=>{cx.strokeStyle=col;cx.lineWidth=w||1.6;cx.setLineDash(dash||[]);cx.beginPath();let on=false;for(let i=from;i<=last;i++){const v=arr[i];if(v==null){on=false;continue}const x=X(i),y=Y(v);on?cx.lineTo(x,y):cx.moveTo(x,y);on=true}cx.stroke();cx.setLineDash([])};
   cx.save();cx.beginPath();cx.rect(L,T,W-R-L,pH);cx.clip();
   if(st.ind.pc){cx.strokeStyle='#a3aedb';cx.setLineDash([6,5]);cx.lineWidth=1;cx.beginPath();cx.moveTo(X(T0)-bw/2,Y(sc.pc));cx.lineTo(W-R,Y(sc.pc));cx.stroke();cx.setLineDash([])}
   if(st.ind.or&&last>=T0+2){cx.strokeStyle='rgba(127,211,255,.7)';cx.setLineDash([2,4]);cx.lineWidth=1.2;for(const p of[sc.orh,sc.orl]){cx.beginPath();cx.moveTo(X(T0)-bw/2,Y(p));cx.lineTo(X(last)+bw/2,Y(p));cx.stroke()}cx.setLineDash([]);cx.fillStyle='rgba(127,211,255,.06)';cx.fillRect(X(T0)-bw/2,Y(sc.orh),3*bw,Y(sc.orl)-Y(sc.orh))}
-  if(st.ind.s200)line(sc.s200,'#c58bff',null,start,1.6);
-  if(st.ind.e20)line(sc.e20,'#8b9bff',null,start,1.8);
-  if(st.ind.e9)line(sc.e9,'#f7e463',null,start,1.6);
+  if(st.ind.s200)line(sc.s200,'#c58bff',null,Math.max(0,i0-1),1.6);
+  if(st.ind.e20)line(sc.e20,'#8b9bff',null,Math.max(0,i0-1),1.8);
+  if(st.ind.e9)line(sc.e9,'#f7e463',null,Math.max(0,i0-1),1.6);
   if(st.ind.vw)line(sc.vw,'#ffffff',[5,3],T0,2);
   // candles
   const cw=Math.max(1,bw*.64);
-  for(let i=start;i<=last;i++){const q=b[i],up=q.c>=q.o,col=up?'#4fc1c6':'#e8452c';cx.strokeStyle=col;cx.fillStyle=col;cx.lineWidth=1;const x=Math.round(X(i))+.5;cx.beginPath();cx.moveTo(x,Y(q.h));cx.lineTo(x,Y(q.l));cx.stroke();const y1=Y(Math.max(q.o,q.c)),y2=Y(Math.min(q.o,q.c));cx.fillRect(x-cw/2,y1,cw,Math.max(1,y2-y1))}
+  for(let i=i0;i<=i1;i++){const q=b[i],up=q.c>=q.o,col=up?'#4fc1c6':'#e8452c';cx.strokeStyle=col;cx.fillStyle=col;cx.lineWidth=1;const x=Math.round(X(i))+.5;cx.beginPath();cx.moveTo(x,Y(q.h));cx.lineTo(x,Y(q.l));cx.stroke();const y1=Y(Math.max(q.o,q.c)),y2=Y(Math.min(q.o,q.c));cx.fillRect(x-cw/2,y1,cw,Math.max(1,y2-y1))}
   cx.restore();
   // trade lines
+  cx.save();cx.beginPath();cx.rect(L,T,W-L,pH);cx.clip();
   const xEnd=S.revealed&&S.res?X(S.res.exI)+bw/2:W-R;
   const tag=(p,col,txt)=>{const y=Y(p);cx.strokeStyle=col;cx.lineWidth=1.5;cx.setLineDash([7,4]);cx.beginPath();cx.moveTo(X(sc.d)-bw*3,y);cx.lineTo(xEnd,y);cx.stroke();cx.setLineDash([]);cx.fillStyle=col;cx.fillRect(W-R+1,y-10,R-2,20);cx.fillStyle='#0b1433';cx.font='700 12px "Red Hat Text",sans-serif';cx.textBaseline='middle';cx.fillText(txt+' '+p.toFixed(2),W-R+4,y);cx.font='12px "Red Hat Text",sans-serif'};
   if(S.choice==='call'||S.choice==='put'){
@@ -557,10 +563,12 @@ function draw(){
     cx.fillStyle='#f7e463';cx.strokeStyle='#0b1433';
     cx.beginPath();cx.arc(X(sc.d+1),Y(r.e),5,0,Math.PI*2);cx.fillStyle='#eef1ff';cx.fill();cx.stroke();
   }
+  cx.restore();
   // time axis
   cx.fillStyle='#a3aedb';cx.textBaseline='alphabetic';cx.font='12px "Red Hat Text",sans-serif';
-  const every=bw*6>40?30:60;
-  for(let i=T0;i<start+slots;i++){const m=(i-T0)*5;if(m%every===0){const t=tLabel(m),w=cx.measureText(t).width;cx.fillText(t,Math.min(W-R-w,Math.max(L,X(i)-w/2)),H-6)}}
+  const every=[5,10,15,30,60].find(e=>bw*e/5>44)||60;
+  for(let i=Math.max(T0,Math.ceil(start));i<start+slots&&i<b.length;i++){const m=(i-T0)*5;if(m%every===0){const t=tLabel(m),w=cx.measureText(t).width;cx.fillText(t,Math.min(W-R-w,Math.max(L,X(i)-w/2)),H-6)}}
+  zoomUI();
 }
 const ro=new ResizeObserver(()=>draw());ro.observe(cv);
 
@@ -712,7 +720,7 @@ const HOW=[
   ['Read the morning','Each chart opens between 9:45 and 10:40, with the rest of the day hidden. The lines are EMA 9, EMA 20, SMA 200, VWAP and the opening range. Tap a chip above the chart to hide or show one.'],
   ['Wait for your setup','Tap Next candle, or swipe left on the chart, to see one more 5-minute candle. You can wait until 11:30, the last entry.'],
   ['Make the call','Pick Call, Put or Sit out. For a trade, set your stop and target (tap or drag on the chart), the strike and how many contracts, then tap Take the trade. You fill at the next candle\'s open.'],
-  ['See what happened','The rest of the day plays out. You get a score for your read, plan, size and result, a short lesson, and a breakdown of how the money came out. Review any past chart from Your last trades.']
+  ['See what happened','The rest of the day plays out. You get a score for your read, plan, size and result, a short lesson, and a breakdown of how the money came out. Pinch or scroll on the chart to zoom in, and drag to move around. Review any past chart from Your last trades.']
 ];
 let howI=0;
 function showHow(){const[h,t]=HOW[howI];$('#howN').textContent=`${howI+1} of ${HOW.length}`;$('#hHow').textContent=h;$('#howT').textContent=t;$('#bHowBack').style.visibility=howI?'visible':'hidden';$('#bHowNext').textContent=howI===HOW.length-1?'Start drilling':'Next'}
@@ -789,12 +797,37 @@ cv.addEventListener('pointerup',ev=>{
 });
 const endDrag=()=>{drag=false};cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
 
+// zoom and pan, after the day is revealed
+function zBase(){const T0=S.sc.T0,PR=Math.min(cv.clientWidth<600?12:24,T0);return{a:T0-PR,n:PR+78}}
+function zSet(a,n){const z=zBase();n=Math.max(10,Math.min(z.n,n));a=Math.max(z.a,Math.min(z.a+z.n-n,a));S.zoom=n>=z.n-.01?null:{a,n};draw()}
+function zCur(){return S.zoom||zBase()}
+function zFrac(clientX){const r=cv.getBoundingClientRect();return Math.max(0,Math.min(1,(clientX-r.left-4)/Math.max(1,r.width-64)))}
+function zoomAt(f,frac){if(!S.revealed||!S.sc)return;const z=zCur(),n=z.n/f;zSet(z.a+frac*z.n-frac*n,n)}
+function zoomUI(){const el=$('#zoomr');if(!el)return;el.classList.toggle('hide',!S.revealed);$('#bZRes').disabled=!S.zoom}
+const ptrs=new Map();let pinch=null,pan=null;
+cv.addEventListener('pointerdown',ev=>{if(!S.revealed)return;ptrs.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});try{cv.setPointerCapture(ev.pointerId)}catch(e){}
+  if(ptrs.size>=2){const[p,q]=[...ptrs.values()];pinch={d:Math.hypot(p.x-q.x,p.y-q.y)||1,z:zCur(),f:zFrac((p.x+q.x)/2)};pan=null}
+  else pan={x:ev.clientX,z:S.zoom};});
+cv.addEventListener('pointermove',ev=>{if(!ptrs.has(ev.pointerId))return;ptrs.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+  if(pinch&&ptrs.size>=2){const[p,q]=[...ptrs.values()],d=Math.hypot(p.x-q.x,p.y-q.y)||1,n=pinch.z.n*pinch.d/d,f=zFrac((p.x+q.x)/2);zSet(pinch.z.a+pinch.f*pinch.z.n-f*n,n)}
+  else if(pan&&pan.z){const r=cv.getBoundingClientRect();zSet(pan.z.a-(ev.clientX-pan.x)/Math.max(1,r.width-64)*pan.z.n,pan.z.n)}});
+const zUp=ev=>{ptrs.delete(ev.pointerId);if(ptrs.size<2)pinch=null;if(ptrs.size===1){const p=[...ptrs.values()][0];pan={x:p.x,z:S.zoom}}else if(!ptrs.size)pan=null};
+cv.addEventListener('pointerup',zUp);cv.addEventListener('pointercancel',zUp);
+cv.addEventListener('wheel',ev=>{if(!S.revealed)return;ev.preventDefault();const dy=ev.deltaMode===1?ev.deltaY*16:ev.deltaY;zoomAt(Math.exp(-dy*.0025),zFrac(ev.clientX))},{passive:false});
+cv.addEventListener('touchmove',ev=>{if(S.revealed&&ev.touches.length>1)ev.preventDefault()},{passive:false});
+cv.addEventListener('gesturestart',ev=>{if(S.revealed)ev.preventDefault()});
+cv.addEventListener('dblclick',()=>{if(S.revealed&&S.zoom){S.zoom=null;draw()}});
+$('#bZIn').addEventListener('click',()=>zoomAt(1.6,.5));
+$('#bZOut').addEventListener('click',()=>zoomAt(1/1.6,.5));
+$('#bZRes').addEventListener('click',()=>{S.zoom=null;draw()});
+
 document.addEventListener('keydown',e=>{
   if(document.querySelector('.modal:not(.hide)'))return;
   if(e.target.matches('input,select,textarea')&&e.key!=='Enter')return;
   const k=e.key.toLowerCase();
   if(!S.revealed){if(k==='arrowright'&&!e.target.matches('input,select,textarea')){e.preventDefault();stepFwd()}else if(k==='c')setChoice('call');else if(k==='p')setChoice('put');else if(k==='s')setChoice('sit');else if(k==='enter'&&(S.choice==='call'||S.choice==='put')){e.preventDefault();reveal()}}
   else if((k==='enter'||k==='n')&&!$('#res').classList.contains('hide')){e.preventDefault();deal()}
+  else if(!e.target.matches('input,select,textarea')){if(k==='+'||k==='='){e.preventDefault();zoomAt(1.6,.5)}else if(k==='-'){e.preventDefault();zoomAt(1/1.6,.5)}else if(k==='0'){e.preventDefault();S.zoom=null;draw()}}
 });
 
 $('#iAcct').value=st.acct;
@@ -823,13 +856,15 @@ $('#stats').addEventListener('click',openStats);
 $('#stats').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openStats()}});
 $('#bPriv').addEventListener('click',()=>openM('#mPriv'));
 $('#bDisc').addEventListener('click',()=>openM('#mDisc'));
-$('#bDiscOk').addEventListener('click',()=>{closeM('#mDisc');if(!LS.get('agreed',0)){LS.set('agreed',1);if(!LS.get('howSeen',0))openHow()}});
+let discOk=false,hiddenAt=0;
+$('#bDiscOk').addEventListener('click',()=>{closeM('#mDisc');const first=!discOk;discOk=true;LS.set('agreed',1);if(first&&!LS.get('howSeen',0))openHow()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>30*60*1000&&$('#mDisc').classList.contains('hide'))openM('#mDisc')});
 $('#bHowBack').addEventListener('click',()=>{if(howI>0){howI--;showHow()}});
 $('#bHowNext').addEventListener('click',()=>{if(howI<HOW.length-1){howI++;showHow()}else{LS.set('howSeen',1);closeM('#mHow')}});
 for(const b of document.querySelectorAll('[data-close]'))b.addEventListener('click',()=>closeM('#'+b.closest('.modal').id));
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){for(const id of['#mHow','#mStats','#mPriv'])if(!$(id).classList.contains('hide'))closeM(id);if(!$('#mDisc').classList.contains('hide')&&LS.get('agreed',0))closeM('#mDisc')}},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){for(const id of['#mHow','#mStats','#mPriv'])if(!$(id).classList.contains('hide'))closeM(id);if(!$('#mDisc').classList.contains('hide')&&discOk)closeM('#mDisc')}},true);
 renderChips();renderStats();renderHist();deal();
-if(!LS.get('agreed',0))openM('#mDisc');else if(!LS.get('howSeen',0))openHow();
+openM('#mDisc');
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
 }
 </script>

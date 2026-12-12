@@ -4,7 +4,7 @@ Practice same-day options reads on 5-minute morning charts. Each chart opens bet
 
 The charts are made up: sessions modeled on a large index ETF's 5-minute days, not real prices. Option prices are Black-Scholes estimates. You can load your own 5-minute CSV under Settings. Shipping real market data in a public app needs a data license, so the made-up charts are the default.
 
-Education only, not financial advice. The app shows this on first launch, then a short how-to (replayable from Settings).
+Education only, not financial advice. The app shows this every time it opens (and again after 30 minutes away), with a short how-to after the first one (replayable from Settings).
 
 Plain static files, no build step. Installable on a phone (Add to Home Screen) and works offline. Scores and history stay on the device. See `privacy.html`.
 
@@ -28,7 +28,7 @@ You need: a Mac with Xcode (from the Mac App Store), Node.js 22 or newer, and an
 6. Run it on your iPhone from Xcode to test. Then Product → Archive → Distribute App → App Store Connect.
 7. In App Store Connect: create the app, add screenshots, the description, the Privacy Policy URL (your site's `/privacy.html`), the age rating, and answer App Privacy with "Data Not Collected". Submit for review.
 
-Things App Review looks at for an app like this: it must say it's education only and uses simulated money (it does, on first launch), it must work without a network (it does), and it must feel like an app, not a website in a frame.
+Things App Review looks at for an app like this: it must say it's education only and uses simulated money (it does, every time it opens), it must work without a network (it does), and it must feel like an app, not a website in a frame.
 
 ## Updating
 
