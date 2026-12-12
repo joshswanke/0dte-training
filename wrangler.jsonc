@@ -1,0 +1,6 @@
+{
+  // Cloudflare Workers static site. Deploy: connect this repo in Cloudflare (Workers & Pages > Import a repository), or run `npx wrangler deploy`.
+  "name": "0dte-training",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./", "not_found_handling": "single-page-application" }
+}

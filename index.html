@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1433">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SPY Drill">
+<title>SPY chart drill</title>
+<meta name="claude:search" content="An interactive 0DTE trading drill on SPY-style 5-minute candlestick charts with EMA 9, EMA 20, SMA 200, VWAP and the opening range. You see the session up to a decision point with the next candles hidden, pick call, put or sit out, set stop, target, strike and contracts, then the rest of the day plays out and the trade is scored on read, plan, size and result. Each result shows how the profit or loss was figured, past charts can be reopened from the history, and questions about a chart can be asked of Claude. Dark navy trading-terminal look with a running score, history and simulated account. Also called a chart replay, trade simulator or paper trading quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1433;--bg2:#101c47;--bg3:#16245a;--line:#26377a;--ink:#eef1ff;--mute:#a3aedb;--up:#4fc1c6;--dn:#e8452c;--acc:#f7e463;--blue:#3b4fd8;--ok:#7ddc8a}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:hidden;overflow-x:clip;-webkit-text-size-adjust:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,.chip,canvas{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+h1,h2,.num,.big{font-family:"Red Hat Display",system-ui,sans-serif}
+header{max-width:1240px;margin:0 auto;padding:18px 16px 10px;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;font-weight:800}
+header p{margin:4px 0 0;color:var(--mute)}
+.stats{display:flex;flex-wrap:wrap;gap:8px 22px}
+.st{display:flex;flex-direction:column}
+.st b{font:800 24px/1.1 "Red Hat Display",sans-serif}
+.st span{font-size:13px;color:var(--mute)}
+main{max-width:1240px;margin:0 auto;padding:0 16px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px}
+@media(max-width:920px){main{grid-template-columns:minmax(0,1fr)}}
+.chart{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:10px 10px 8px;position:relative}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.chip{font:500 13px "Red Hat Text",sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:5px 10px;min-height:32px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.chip[aria-pressed=false]{opacity:.42}
+canvas{width:100%;height:clamp(330px,60vh,640px);display:block;border-radius:8px}
+canvas{touch-action:pan-y}
+canvas.plan{touch-action:none;cursor:crosshair}
+.read{font-size:13px;color:var(--mute);min-height:20px;margin-top:4px;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--mute);margin:6px 2px 0}
+aside{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:14px}
+.now{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.now b{color:var(--ink);font:800 22px "Red Hat Display",sans-serif;display:block}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+button{font:inherit;color:inherit}
+.big{height:52px;border-radius:10px;border:2px solid var(--line);background:var(--bg3);font-weight:800;font-size:18px;cursor:pointer;color:var(--ink)}
+.big.call{border-color:var(--up)}.big.put{border-color:var(--dn)}
+.big.call[aria-pressed=true]{background:var(--up);color:#06202a}
+.big.put[aria-pressed=true]{background:var(--dn);color:#2a0a04}
+.big.sit[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.go{width:100%;height:52px;border:0;border-radius:10px;background:var(--acc);color:#1d1a00;font:800 18px "Red Hat Display",sans-serif;cursor:pointer}
+.go:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:12px 0}
+label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+input,select{font:500 16px "Red Hat Text",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;height:44px;padding:0 10px;width:100%}
+.stp{display:flex;gap:4px}.stp input{flex:1}
+.stp button{width:40px;flex:none;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg3);cursor:pointer;font-weight:700}
+.calc{font-size:14px;line-height:1.6;font-variant-numeric:tabular-nums}
+.calc .w{color:var(--acc)}.calc .bad{color:var(--dn);font-weight:700}
+.err{color:var(--dn);font-size:14px;min-height:20px;margin:6px 0 0}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.res .pl{font:800 34px/1.1 "Red Hat Display",sans-serif}
+.res .why{color:var(--mute);margin:2px 0 10px}
+.score{display:flex;align-items:baseline;gap:8px;margin:6px 0}
+.score b{font:800 40px/1 "Red Hat Display",sans-serif;color:var(--acc)}
+.bars{display:grid;gap:6px;margin:8px 0 12px}
+.bar{display:grid;grid-template-columns:62px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:13px;color:var(--mute)}
+.bar div{height:8px;background:var(--bg);border-radius:4px;overflow:hidden}
+.bar div i{display:block;height:100%;background:var(--up)}
+.bar span:last-child{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.lesson{border-left:4px solid var(--acc);padding:6px 0 6px 10px;margin:10px 0 14px;font-weight:500}
+.streak{font-size:14px;color:var(--acc);margin:-4px 0 12px}
+.lower{max-width:1240px;margin:16px auto 40px;padding:0 16px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+@media(max-width:920px){.lower{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:22px;margin:0 0 10px;font-weight:800}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--mute);font-weight:500;padding:6px 6px;border-bottom:1px solid var(--line)}
+td{padding:7px 6px;border-bottom:1px solid var(--line)}
+td.p{color:var(--ok)}td.n{color:var(--dn)}
+.empty{color:var(--mute);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sec{height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg3);cursor:pointer;font-weight:700}
+.small{font-size:13px;color:var(--mute);margin:8px 0 0}
+.hide{display:none!important}
+h3{font:800 17px "Red Hat Display",sans-serif;margin:16px 0 6px}
+table.bd{font-size:14px}table.bd th{width:40%;vertical-align:top;border:0;padding:4px 8px 4px 0}table.bd td{border:0;padding:4px 0}
+.ex{display:grid;gap:6px;font-size:13px;color:var(--mute);margin:10px 0 0}
+.ck{flex-direction:row;align-items:flex-start;gap:8px;color:var(--ink);font-size:14px}
+.ck input{width:20px;height:20px;flex:none;margin:1px 0 0;accent-color:var(--acc)}
+textarea{font:16px "Red Hat Text",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%;resize:vertical}
+.msg{margin:0 0 10px}.msg b{font-size:13px;color:var(--mute)}.msg p{margin:2px 0 0;white-space:pre-wrap}.msg.ai p{border-left:3px solid var(--blue);padding-left:8px}
+td .sec{height:36px;padding:0 10px}
+kbd{font:12px "Red Hat Text",sans-serif;border:1px solid var(--line);border-radius:4px;padding:0 4px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+.stepr{display:flex;align-items:center;gap:6px 10px;margin-bottom:12px;flex-wrap:wrap}.stepr span{color:#a3aedb;font-size:13px}
+#bStep{height:52px;font-size:17px;padding:0 18px}#bStep:disabled{opacity:.45}
+.tiponly{display:none}
+@media(hover:none){.small{display:none}.tiponly{display:inline}}
+@media(max-width:600px){
+ header{padding:10px 12px 6px;gap:6px 16px}h1{font-size:24px}header p{font-size:13px;line-height:1.35}
+ .st b{font-size:18px}.st span{font-size:12px}.stats{gap:4px 16px}
+ main{padding:0 8px;gap:10px}.lower{padding:0 8px}
+ .chart{padding:6px 6px 6px;border-radius:12px}
+ .chips{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}.chips::-webkit-scrollbar{display:none}.chip{flex:none}
+ canvas{height:46vh;min-height:280px}
+ .read{display:none}.note{font-size:12px}
+ aside{display:-webkit-box;display:flex}
+ #decide{order:-1}.card{padding:12px}
+ #bStep{width:100%;height:56px}.stepr span{width:100%;text-align:center}
+ .big{height:58px;font-size:19px}.go{height:58px}
+}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div>
+    <h1>SPY chart drill</h1>
+    <p>5-minute candles, the rest of the day hidden. Morning setups only, 9:45 to 11:30. Step forward a candle at a time until you see your trade, then call, put or sit out.</p>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<main>
+  <section class="chart">
+    <div class="chips" id="chips"></div>
+    <canvas id="cv" aria-label="SPY 5-minute candlestick chart"></canvas>
+    <div class="read" id="read"></div>
+    <p class="note" id="srcnote">Synthetic sessions built to trade like SPY 5-minute days (trend days, chop, VWAP reclaims and rejections, gap fills, failed breakouts). They are not real prices. Load a real SPY 5-minute CSV under Settings to drill on real days.</p>
+  </section>
+
+  <aside>
+    <div class="card">
+      <div class="now" id="now"></div>
+    </div>
+
+    <div class="card" id="decide">
+      <div class="stepr"><button class="sec" id="bStep">Next candle →</button><span class="tiponly">or swipe left on the chart</span><span id="stepInfo"></span></div>
+      <div class="pick">
+        <button class="big call" id="bCall" aria-pressed="false">Call</button>
+        <button class="big put" id="bPut" aria-pressed="false">Put</button>
+        <button class="big sit" id="bSit" aria-pressed="false">Sit out</button>
+      </div>
+      <div id="plan" class="hide">
+        <div class="f">
+          <label>Stop (SPY)<span class="stp"><button data-a="stop" data-d="-1" aria-label="Lower stop">−</button><input id="iStop" type="number" step="0.05" inputmode="decimal"><button data-a="stop" data-d="1" aria-label="Raise stop">+</button></span></label>
+          <label>Target (SPY)<span class="stp"><button data-a="target" data-d="-1" aria-label="Lower target">−</button><input id="iTgt" type="number" step="0.05" inputmode="decimal"><button data-a="target" data-d="1" aria-label="Raise target">+</button></span></label>
+          <label>Strike<select id="iStrike"><option value="0">At the money</option><option value="1">$1 out of the money</option><option value="2">$2 out of the money</option></select></label>
+          <label>Contracts<input id="iQty" type="number" min="1" max="50" step="1" value="1" inputmode="numeric"></label>
+        </div>
+        <div class="calc" id="calc"></div>
+        <div class="ex"><span>Besides your stop and target:</span>
+          <label class="ck"><input type="checkbox" id="iBack"> Out if the option loses 50% (Module 9)</label>
+          <span>Every trade also closes at 3:30.</span></div>
+        <p class="hint">Tap or drag on the chart to move the stop and target. You fill at the next candle's open. You can still step forward a candle; your stop and target stay where you put them.</p>
+        <p class="err" id="err"></p>
+        <button class="go" id="bGo">Take the trade</button>
+      </div>
+      <p class="small">Keys: <kbd>C</kbd> call · <kbd>P</kbd> put · <kbd>S</kbd> sit out · <kbd>→</kbd> next candle · <kbd>Enter</kbd> trade or next chart</p>
+    </div>
+
+    <div class="card res hide" id="res"></div>
+  </aside>
+</main>
+
+<div class="lower">
+  <section class="card">
+    <h2>Your last trades</h2>
+    <div id="hist"></div>
+  </section>
+  <section class="card">
+    <h2>Settings</h2>
+    <label>Starting account ($)<input id="iAcct" type="number" min="100" step="100" inputmode="numeric"></label>
+    <div class="row">
+      <button class="sec" id="bReset">Reset score and account</button>
+    </div>
+    <h2 style="margin-top:18px">Use real SPY data</h2>
+    <label>SPY 5-minute or 1-minute bars (.csv, New York time)<input id="iFile" type="file" accept=".csv,.txt,text/csv"></label>
+    <p class="small">Columns: date and time, open, high, low, close, volume. Exports from TradingView, FirstRate Data, Polygon and most brokers work. The file stays in your browser for this visit.</p>
+    <label style="margin-top:10px">Chart source<select id="iSrc"><option value="syn">Synthetic sessions</option><option value="file" disabled>Your file (none loaded)</option></select></label>
+    <p class="small" id="fileMsg"></p>
+    <p class="small">Scoring: Read 40 (did the next 2 hours move 0.3% your way first), Plan 20 (stop and target from Modules 5 and 9), Size 20 (premium vs account, Module 1), Result 20. Option prices are estimates from Black-Scholes, not market quotes.</p>
+  </section>
+</div>
+
+<script>
+/* ---------- pure logic: data, indicators, pricing, scoring ---------- */
+{
+const M=globalThis.Drill={};
+M.rng=seed=>{let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+const gauss=r=>{let u=0;while(!u)u=r();const v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+
+function simDay(r,open,sd,segs,pc){
+  const bars=[];let x=open,cur=null;
+  for(let m=0;m<390;m++){
+    const u=0.75+1.1*Math.exp(-m/22)+0.35*Math.exp(-(390-m)/35);
+    let dr=0,ou=0,anc=open;
+    for(const s of segs){
+      if(m===s.a&&s.anchor==='start')s.p=x;
+      if(m>=s.a&&m<s.b){
+        dr+=(s.pct||0)/100*open/(s.b-s.a);
+        if(s.ou){ou=s.ou;anc=s.anchor==='pc'?pc:s.anchor==='start'?s.p:open}
+      }
+    }
+    const o=x,c=x+dr+ou*(anc-x)+sd*u*gauss(r);
+    const h=Math.max(o,c)+Math.abs(gauss(r))*sd*u*.35,l=Math.min(o,c)-Math.abs(gauss(r))*sd*u*.35;
+    const v=(0.55+1.7*Math.exp(-m/28)+0.9*Math.exp(-(390-m)/30))*(1+.6*Math.abs(c-o)/(sd*u))*(0.75+.5*r())*42000;
+    x=c;
+    if(m%5===0){cur={o,h,l,c,v};bars.push(cur)}else{cur.h=Math.max(cur.h,h);cur.l=Math.min(cur.l,l);cur.c=c;cur.v+=v}
+  }
+  return bars;
+}
+
+const KINDS=[
+ {w:3,f:(r,s,k)=>({gap:s*(.05+r()*.3),segs:[{a:0,b:30,pct:s*.2*k},{a:30,b:130,pct:s*.55*k},{a:130,b:250,pct:s*.1*k},{a:250,b:390,pct:s*.4*k}],dec:[20,170],name:s>0?'Trend day up':'Trend day down'})},
+ {w:4,f:(r)=>({gap:(r()-.5)*.3,segs:[{a:0,b:390,pct:0,ou:.035,anchor:'open'}],dec:[15,330],name:'Chop day',flat:1})},
+ {w:2,f:(r,s,k)=>({gap:-s*(r()*.2),segs:[{a:0,b:50,pct:-s*.45*k},{a:50,b:95,pct:s*.38*k},{a:95,b:240,pct:s*.5*k},{a:240,b:390,pct:s*.1*k}],dec:[75,115],name:s>0?'VWAP reclaim, then trend up':'VWAP lost, then trend down'})},
+ {w:2,f:(r,s,k)=>({gap:-s*(r()*.15),segs:[{a:0,b:45,pct:-s*.5*k},{a:45,b:85,pct:s*.32*k},{a:85,b:210,pct:-s*.6*k},{a:210,b:390,pct:-s*.1*k}],dec:[70,100],name:s>0?'Bounce rejected at VWAP':'Pullback to VWAP holds'})},
+ {w:2,f:(r,s,k)=>{const g=.5+r()*.35;return{gap:-s*g,segs:[{a:0,b:15,pct:-s*.1*k},{a:15,b:140,pct:s*(g+.15)},{a:140,b:390,pct:0,ou:.02,anchor:'pc'}],dec:[20,70],name:s>0?'Gap down, filled':'Gap up, faded'}}},
+ {w:2,f:(r,s,k)=>({gap:s*(.4+r()*.4),segs:[{a:0,b:20,pct:s*.1},{a:20,b:150,pct:s*.5*k},{a:150,b:390,pct:s*.15*k}],dec:[20,80],name:s>0?'Gap and go up':'Gap and go down'})},
+ {w:2,f:(r,s,k)=>({gap:s*.1,segs:[{a:0,b:15,pct:s*.15},{a:15,b:35,pct:s*.25*k},{a:35,b:150,pct:-s*.7*k},{a:150,b:390,pct:-s*.15*k}],dec:[25,45],name:s>0?'Failed opening-range breakout':'Failed opening-range breakdown'})},
+ {w:2,f:(r,s,k)=>({gap:(r()-.5)*.3,segs:[{a:0,b:60,pct:(r()-.5)*.5},{a:60,b:235,pct:0,ou:.03,anchor:'start'},{a:235,b:390,pct:s*.75*k}],dec:[230,290],name:s>0?'Lunch chop, then afternoon rally':'Lunch chop, then afternoon selloff'})},
+ {w:2,f:(r,s,k)=>({gap:s*r()*.2,segs:[{a:0,b:120,pct:s*.6*k},{a:120,b:190,pct:0,ou:.03,anchor:'start'},{a:190,b:390,pct:-s*.9*k}],dec:[160,250],name:s>0?'Morning rally, afternoon reversal':'Morning selloff, afternoon reversal'})}
+];
+
+M.synthetic=(seed,lastKind)=>{
+  const r=M.rng(seed);
+  let tot=0;KINDS.forEach((q,i)=>{if(i!==lastKind)tot+=q.w});
+  let x=r()*tot,ki=0;for(let i=0;i<KINDS.length;i++){if(i===lastKind)continue;x-=KINDS[i].w;if(x<=0){ki=i;break}}
+  const sig=.12+r()*.08,S0=560+r()*130,sd=S0*sig/Math.sqrt(252*390)*.85;
+  const bars=[];let px=S0;
+  for(let d=0;d<3;d++){
+    const day=simDay(r,px*(1+(r()-.5)*.004),sd,[{a:0,b:390,pct:(r()-.5)*1.2},{a:0,b:390,ou:.004,anchor:'open'}],px);
+    bars.push(...day);px=day[day.length-1].c;
+  }
+  const pc=px,s=r()<.5?1:-1,k=.75+r()*.5,spec=KINDS[ki].f(r,s,k);
+  const open=pc*(1+spec.gap/100);
+  const today=simDay(r,open,spec.flat?sd*.85:sd,spec.segs,pc);
+  const T0=bars.length;bars.push(...today);
+  const u=r(),dm=spec.dec[0]+u*(spec.dec[1]-spec.dec[0]);
+  const dOld=T0+Math.max(3,Math.min(70,Math.floor(dm/5))),d=T0+2+Math.floor(u*12);
+  return M.build({bars,T0,d,dOld,pc,sig,name:spec.name,kind:ki,src:'syn'});
+};
+
+M.ema=(a,n)=>{const k=2/(n+1),o=[];let e=a[0];for(let i=0;i<a.length;i++){e=i?a[i]*k+e*(1-k):a[i];o.push(e)}return o};
+M.build=sc=>{
+  const c=sc.bars.map(b=>b.c);
+  sc.e9=M.ema(c,9);sc.e20=M.ema(c,20);
+  sc.s200=c.map((_,i)=>{if(i<199)return null;let s=0;for(let j=i-199;j<=i;j++)s+=c[j];return s/200});
+  sc.vw=c.map(()=>null);let pv=0,vv=0;
+  for(let i=sc.T0;i<sc.bars.length;i++){const b=sc.bars[i],tp=(b.h+b.l+b.c)/3;pv+=tp*b.v;vv+=b.v;sc.vw[i]=vv?pv/vv:tp}
+  const or=sc.bars.slice(sc.T0,sc.T0+3);sc.orh=Math.max(...or.map(b=>b.h));sc.orl=Math.min(...or.map(b=>b.l));
+  M.label(sc);return sc;
+};
+
+M.maxD=sc=>sc.T0+23;/* last entry: fill at the 11:30 open */
+M.setD=(sc,d)=>{sc.d=Math.max(sc.T0+2,Math.min(M.maxD(sc),d));M.label(sc);return sc};
+M.atD=(sc,d)=>{sc.d=d;M.label(sc);return sc};
+M.label=sc=>{
+  const b=sc.bars,e=b[sc.d+1].o,k=.003*e,end=Math.min(sc.d+24,sc.T0+71);
+  let lab='sit',hi=e,lo=e;
+  for(let i=sc.d+1;i<=end;i++){
+    hi=Math.max(hi,b[i].h);lo=Math.min(lo,b[i].l);
+    if(lab!=='sit')continue;
+    const up=b[i].h>=e+k,dn=b[i].l<=e-k;
+    if(up&&dn){lab='mixed'}else if(up)lab='call';else if(dn)lab='put';
+    if(lab!=='sit')sc.labI=i;
+  }
+  if(lab==='mixed')lab='sit';
+  sc.lab=lab;sc.k=k;sc.mfeUp=hi-e;sc.mfeDn=e-lo;sc.move=b[end].c-e;sc.hEnd=end;
+};
+
+const erf=x=>{const s=Math.sign(x);x=Math.abs(x);const t=1/(1+.3275911*x);const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return s*y};
+const N=x=>.5*(1+erf(x/Math.SQRT2));
+M.Ty=min=>Math.max(390-min,.5)/(390*252);
+M.bs=(S,K,T,sg,call)=>{
+  if(T<=0)return Math.max(0,call?S-K:K-S);
+  const v=sg*Math.sqrt(T),d1=(Math.log(S/K)+.5*sg*sg*T)/v,d2=d1-v;
+  return call?S*N(d1)-K*N(d2):K*N(-d2)-S*N(-d1);
+};
+M.strike=(e,call,off)=>call?Math.round(e)+off:Math.round(e)-off;
+
+M.simulate=(sc,o)=>{
+  const b=sc.bars,T0=sc.T0,d=sc.d,isC=o.choice==='call',sg=isC?1:-1,stop=o.stop,tgt=o.target;
+  const e=b[d+1].o,m0=(d+1-T0)*5,K=M.strike(b[d].c,isC,o.off);
+  const prem=Math.max(.03,M.bs(e,K,M.Ty(m0),sc.sig,isC));
+  const last=T0+71;let ex=null,why='',exI=0,exM=0;
+  for(let i=d+1;i<=last;i++){
+    const B=b[i],mm=(i-T0)*5;
+    const hitS=isC?B.l<=stop:B.h>=stop,hitT=isC?B.h>=tgt:B.l<=tgt;
+    if(hitS){ex=isC?Math.min(stop,B.o):Math.max(stop,B.o);why='stop';exI=i;exM=mm+2.5;break}
+    if(hitT){ex=isC?Math.max(tgt,B.o):Math.min(tgt,B.o);why='target';exI=i;exM=mm+2.5;break}
+    if(o.back!==false&&M.bs(B.c,K,M.Ty(mm+5),sc.sig,isC)<=prem*.5){ex=B.c;why='backstop';exI=i;exM=mm+5;break}
+    if(i===last){ex=B.c;why='close';exI=i;exM=mm+5}
+  }
+  const xv=Math.max(0,M.bs(ex,K,M.Ty(exM),sc.sig,isC));
+  return{e,K,prem,ex,why,exI,exM,xv,pnl:(xv-prem)*100*o.qty,R:sg*(ex-e)/Math.abs(e-stop)};
+};
+
+M.planCalc=(sc,o,eq)=>{
+  const isC=o.choice==='call',e=sc.bars[sc.d].c,m0=(sc.d+1-sc.T0)*5,K=M.strike(e,isC,o.off);
+  const prem=Math.max(.03,M.bs(e,K,M.Ty(m0),sc.sig,isC));
+  const cost=prem*100*o.qty,pct=cost/Math.max(1,eq)*100;
+  const atStop=(Math.max(0,M.bs(o.stop,K,M.Ty(m0+10),sc.sig,isC))-prem)*100*o.qty;
+  const atTgt=(Math.max(0,M.bs(o.target,K,M.Ty(m0+30),sc.sig,isC))-prem)*100*o.qty;
+  const rr=Math.abs(o.target-e)/Math.max(.01,Math.abs(e-o.stop));
+  const em=e*sc.sig*Math.sqrt(M.Ty(m0));
+  return{e,K,prem,cost,pct,atStop,atTgt,rr,em,stopPct:Math.abs(e-o.stop)/e*100,tgtDist:Math.abs(o.target-e)};
+};
+
+M.ctx=sc=>{
+  const b=sc.bars,d=sc.d,c=b[d].c;let x=0;
+  for(let i=Math.max(sc.T0+1,d-11);i<=d;i++){if(Math.sign(b[i].c-sc.vw[i])!==Math.sign(b[i-1].c-sc.vw[i-1]))x++}
+  const m=(d-sc.T0+1)*5;
+  return{c,vw:sc.vw[d],e9:sc.e9[d],e20:sc.e20[d],above:c>sc.vw[d],up:sc.e9[d]>sc.e20[d],crosses:x,lunch:m>120&&m<240};
+};
+
+M.score=(sc,o,res,pc)=>{
+  const lab=sc.lab,cx=M.ctx(sc);let read,plan,size,result,lesson;
+  const dollars=v=>'$'+Math.abs(v).toFixed(2);
+  if(o.choice==='sit'){
+    read=lab==='sit'?40:20;plan=20;size=20;result=lab==='sit'?20:8;
+    if(lab==='sit')lesson='Good pass. Nothing clean came next, and sitting out cost $0.';
+    else{
+      const dirUp=lab==='call',al=dirUp?(cx.above&&cx.up):(!cx.above&&!cx.up);
+      lesson=`You passed on a ${dollars(sc.k)} move ${dirUp?'up':'down'}. `+(al?`The tell: price ${dirUp?'above':'below'} VWAP with the 9 EMA ${dirUp?'over':'under'} the 20 (Module 5).`:'The chart was mixed here, so passing was fair.');
+    }
+    return{read,plan,size,result,total:read+plan+size+result,lesson};
+  }
+  const isC=o.choice==='call';
+  read=lab===o.choice?40:lab==='sit'?10:0;
+  plan=(pc.rr>=1.5?10:pc.rr>=1?5:0)+(pc.stopPct>=.06&&pc.stopPct<=.6?5:0)+(pc.tgtDist<=pc.em?5:0);
+  size=pc.pct<=5?20:pc.pct<=8?14:pc.pct<=10?6:0;
+  result=res.why==='target'&&res.pnl>0?20:res.pnl>0?12:Math.abs(res.pnl)<pc.cost*.1?6:0;
+  const held=Math.round(res.exM-(sc.d+1-sc.T0)*5),heldTxt=held>=60?`${Math.floor(held/60)}h ${held%60}m`:`${held} minutes`;
+  const wrongSide=isC?(!cx.above&&!cx.up):(cx.above&&cx.up);
+  if(pc.pct>10)lesson=`Premium was ${pc.pct.toFixed(1)}% of the account. Module 1 caps a 0DTE trade at 5%, and never above 10%.`;
+  else if(lab!=='sit'&&lab!==o.choice)lesson=wrongSide?`${isC?'Calls below VWAP with the 9 EMA under the 20':'Puts above VWAP with the 9 EMA over the 20'}. Module 5: that side belongs to the ${isC?'sellers':'buyers'}.`:'Price went the other way. Module 5: let the market show direction first, then enter on a hold at a level.';
+  else if(lab==='sit')lesson=cx.crosses>=3?`VWAP got crossed ${cx.crosses} times in the last hour. Module 5 calls that chop: stay out.`:cx.lunch?'Lunch window chop (11:30 to 1:30). Module 5: trade less or not at all.':'No clean move followed. On days like this, a stop at the level that proves you wrong (Module 9) keeps the damage small.';
+  else if(res.why==='stop'||res.why==='backstop')lesson=`Right direction, but you got shaken out. Module 9: put the stop where the idea is wrong (past VWAP ${cx.vw.toFixed(2)} or the 20 EMA ${cx.e20.toFixed(2)}), not just past the last candle.`;
+  else if(res.why==='target'&&res.pnl<=0)lesson=`SPY hit your target, but it took ${heldTxt}. Time decay ate more than the move paid. Module 3: 0DTE premium melts every minute, so a target has to come fast or it isn't worth holding for.`;
+  else if(pc.rr<1.5)lesson=`Right call, but the target was only ${pc.rr.toFixed(1)}R. Module 9: aim for at least 1.5 times the stop.`;
+  else if(pc.pct>5)lesson=`Good read. Size ran ${pc.pct.toFixed(1)}% of the account, over Module 1's 5% line.`;
+  else if(res.why==='target')lesson='Clean: right side of VWAP, stop and target set before entry, size inside 5%. That is Modules 1, 5 and 9 together.';
+  else lesson='Right direction, trade closed before the target. Module 9: trail the rest with a 5-minute close through the 9 EMA.';
+  return{read,plan,size,result,total:read+plan+size+result,lesson};
+};
+
+M.breakdown=(sc,o,res)=>{
+  const isC=o.choice==='call',m0=(sc.d+1-sc.T0)*5,b=sc.bars;
+  const atEntryTime=Math.max(0,M.bs(res.ex,res.K,M.Ty(m0),sc.sig,isC));
+  let later=null;
+  if(res.why!=='target'&&res.why!=='stop'){for(let j=res.exI+1;j<sc.T0+78;j++){if(isC?b[j].l<=o.stop:b[j].h>=o.stop)break;if(isC?b[j].h>=o.target:b[j].l<=o.target){later=(j-sc.T0)*5;break}}}
+  return{m0,held:Math.round(res.exM-m0),move:(atEntryTime-res.prem)*100*o.qty,decay:(res.xv-atEntryTime)*100*o.qty,later};
+};
+
+/* CSV: returns array of days [{date, bars:[78]}] */
+M.parseCSV=text=>{
+  const lines=text.split(/\r?\n/).filter(l=>l.trim());
+  if(lines.length<50)return[];
+  const sp=l=>l.split(/[,;\t]/).map(s=>s.trim().replace(/^"|"$/g,''));
+  const head=sp(lines[0]).map(s=>s.toLowerCase());
+  let ix,start=0;
+  if(head.some(h=>/^(open|close|o|c)$/.test(h))){
+    const f=re=>head.findIndex(h=>re.test(h));
+    const dt=f(/date|datetime|timestamp|^time$|^t$/);let tm=f(/^time$/);if(tm===dt)tm=-1;
+    ix={dt,tm,o:f(/^(open|o)$/),h:f(/^(high|h)$/),l:f(/^(low|l)$/),c:f(/^(close|c|last)$/),v:f(/^(volume|vol|v)$/)};start=1;
+  }else ix={dt:0,tm:-1,o:1,h:2,l:3,c:4,v:5};
+  if(ix.dt<0||ix.o<0||ix.h<0||ix.l<0||ix.c<0)return[];
+  const nyFmt=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  const recs=[];
+  for(let i=start;i<lines.length;i++){
+    const r=sp(lines[i]);let s=r[ix.dt]||'';if(ix.tm>=0)s+=' '+(r[ix.tm]||'');
+    let date,hh,mm;
+    if(/^\d{9,13}$/.test(s.trim())){let n=+s.trim();if(n>1e12)n/=1000;const p=Object.fromEntries(nyFmt.formatToParts(new Date(n*1000)).map(q=>[q.type,q.value]));date=`${p.year}-${p.month}-${p.day}`;hh=+p.hour;mm=+p.minute}
+    else{
+      let m=s.match(/(\d{4})-(\d{2})-(\d{2})/);
+      if(m)date=`${m[1]}-${m[2]}-${m[3]}`;else{m=s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(!m)continue;date=`${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`}
+      const t=s.match(/(\d{1,2}):(\d{2})/);if(!t)continue;hh=+t[1];mm=+t[2];
+      if(/pm/i.test(s)&&hh<12)hh+=12;if(/am/i.test(s)&&hh===12)hh=0;
+    }
+    const o=+r[ix.o],h=+r[ix.h],l=+r[ix.l],c=+r[ix.c],v=ix.v>=0?+r[ix.v]||0:0;
+    if(!(o>0&&h>0&&l>0&&c>0))continue;
+    recs.push({date,min:hh*60+mm,o,h,l,c,v});
+  }
+  let best=[];
+  for(const off of[0,-240,-300]){
+    const days=new Map();
+    for(const q of recs){const m=q.min+off-570;if(m<0||m>=390)continue;const k=Math.floor(m/5);if(!days.has(q.date))days.set(q.date,[]);const arr=days.get(q.date);const b=arr[k];
+      if(!b)arr[k]={o:q.o,h:q.h,l:q.l,c:q.c,v:q.v,m};else{if(m<b.m){b.o=q.o;b.m=m}b.h=Math.max(b.h,q.h);b.l=Math.min(b.l,q.l);if(m>=b.lm||b.lm===undefined){b.c=q.c;b.lm=m}b.v+=q.v}}
+    const out=[];
+    for(const[date,arr]of[...days].sort((a,b)=>a[0]<b[0]?-1:1)){
+      let n=0;for(let k=0;k<78;k++)if(arr[k])n++;
+      if(n<70)continue;
+      const bars=[];let last=null;
+      for(let k=0;k<78;k++){const b=arr[k];if(b){last=b.c;bars.push({o:b.o,h:b.h,l:b.l,c:b.c,v:b.v||1})}else{const p=last??arr.find(Boolean).o;bars.push({o:p,h:p,l:p,c:p,v:1})}}
+      out.push({date,bars});
+    }
+    if(out.length>best.length)best=out;
+  }
+  return best;
+};
+
+M.fromFile=(days,seed)=>{
+  const r=M.rng(seed);const i=1+Math.floor(r()*(days.length-1));
+  const prior=days.slice(Math.max(0,i-3),i).flatMap(x=>x.bars.map(b=>({...b})));
+  const today=days[i].bars.map(b=>({...b}));
+  let rets=[];for(let j=1;j<prior.length;j++)rets.push(Math.log(prior[j].c/prior[j-1].c));
+  const mu=rets.reduce((a,b)=>a+b,0)/(rets.length||1);
+  let sig=Math.sqrt(rets.reduce((a,b)=>a+(b-mu)**2,0)/(rets.length||1))*Math.sqrt(78*252);
+  if(!(sig>0))sig=.16;sig=Math.min(.45,Math.max(.08,sig));
+  const u=r(),T0=prior.length,dOld=T0+3+Math.floor(u*68),d=T0+2+Math.floor(u*12);
+  const dt=new Date(days[i].date+'T12:00:00');
+  const name='Real day: '+dt.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  return M.build({bars:prior.concat(today),T0,d,dOld,pc:prior[prior.length-1].c,sig,name,src:'file'});
+};
+}
+</script>
+
+<script>
+/* ---------- UI ---------- */
+{
+const D=globalThis.Drill,$=s=>document.querySelector(s);
+const LS={get(k,d){try{const v=localStorage.getItem('spydrill.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('spydrill.'+k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=v=>(v<0?'−':'+')+'$'+Math.abs(Math.round(v)).toLocaleString('en-US');
+const usd=v=>'$'+Math.round(v).toLocaleString('en-US');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const IND=[
+ {k:'e9',n:'EMA 9',c:'#f7e463'},{k:'e20',n:'EMA 20',c:'#8b9bff'},{k:'s200',n:'SMA 200',c:'#c58bff'},
+ {k:'vw',n:'VWAP',c:'#ffffff'},{k:'or',n:'Opening range',c:'#7fd3ff'},{k:'pc',n:'Prior close',c:'#a3aedb'},{k:'vol',n:'Volume',c:'#3b4fd8'}
+];
+const st={back:LS.get('back',true),acct:LS.get('acct',3880),ind:LS.get('ind',{e9:1,e20:1,s200:1,vw:1,or:1,pc:1,vol:1}),src:'syn'};
+let stats=LS.get('stats',null);
+const freshStats=()=>({n:0,sum:0,taken:0,wins:0,eq:st.acct,start:st.acct,streak:0,winsSince:0,hist:[]});
+if(!stats||typeof stats.eq!=='number')stats=freshStats();
+let fileDays=[],S={sc:null,choice:null,stop:0,target:0,off:0,qty:LS.get('qty',1),shown:0,revealed:false,res:null},lastKind=-1;
+
+const cv=$('#cv'),cx=cv.getContext('2d');let view=null;
+
+function tLabel(m){const t=570+m,h=Math.floor(t/60),mm=t%60;return`${h>12?h-12:h}:${String(mm).padStart(2,'0')}`}
+function niceStep(x){const p=10**Math.floor(Math.log10(x)),m=x/p;return(m<1.5?1:m<3?2:m<7?5:10)*p}
+
+function renderChips(){
+  $('#chips').innerHTML=IND.map(i=>`<button class="chip" data-k="${i.k}" aria-pressed="${st.ind[i.k]?'true':'false'}"><i style="background:${i.c}"></i>${i.n}</button>`).join('');
+}
+
+function draw(){
+  const sc=S.sc;if(!sc)return;
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+  if(!W||!H)return;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
+  const b=sc.bars,T0=sc.T0,PR=Math.min(cv.clientWidth<600?12:24,T0),start=T0-PR,slots=PR+(S.revealed?78:36),last=S.shown;
+  const L=4,R=60,T=8,B=22,volH=st.ind.vol?Math.round((H-T-B)*.15):0,pH=H-T-B-volH-(volH?6:0);
+  const bw=(W-L-R)/slots,X=i=>L+(i-start+.5)*bw;
+  let lo=Infinity,hi=-Infinity;
+  for(let i=start;i<=last;i++){lo=Math.min(lo,b[i].l);hi=Math.max(hi,b[i].h)}
+  const ex=[];
+  if(S.choice==='call'||S.choice==='put')ex.push(S.stop,S.target);
+  if(st.ind.vw&&sc.vw[Math.max(T0,Math.min(last,b.length-1))])ex.push(sc.vw[last]);
+  if(st.ind.pc&&Math.abs(sc.pc-(lo+hi)/2)<(hi-lo)*1.2)ex.push(sc.pc);
+  for(const p of ex){if(isFinite(p)){lo=Math.min(lo,p);hi=Math.max(hi,p)}}
+  const pad=Math.max((hi-lo)*.07,.2);lo-=pad;hi+=pad;
+  const Y=p=>T+(hi-p)/(hi-lo)*pH;
+  view={X,Y,inv:y=>hi-(y-T)/pH*(hi-lo),idx:x=>Math.floor((x-L)/bw)+start,start,T,pH};
+  // grid
+  cx.font='12px "Red Hat Text",sans-serif';cx.textBaseline='middle';
+  const step=niceStep((hi-lo)/6);
+  for(let p=Math.ceil(lo/step)*step;p<=hi;p+=step){const y=Math.round(Y(p))+.5;cx.strokeStyle='rgba(120,140,220,.13)';cx.lineWidth=1;cx.beginPath();cx.moveTo(L,y);cx.lineTo(W-R,y);cx.stroke();cx.fillStyle='#a3aedb';cx.fillText(p.toFixed(step<1?2:0),W-R+6,y)}
+  // prior day shade + divider
+  if(PR){cx.fillStyle='rgba(0,0,0,.18)';cx.fillRect(L,T,PR*bw,pH+volH+6);cx.fillStyle='#a3aedb';cx.textBaseline='alphabetic';cx.fillText('prior day',L+4,T+14)}
+  // hidden region
+  const xd=X(sc.d)+bw/2;
+  if(!S.revealed){
+    cx.save();cx.fillStyle='rgba(59,79,216,.12)';cx.fillRect(xd,T,W-R-xd,pH+volH+6);
+    cx.strokeStyle='rgba(59,79,216,.28)';cx.lineWidth=1;cx.beginPath();
+    for(let x=xd-pH;x<W-R;x+=14){cx.moveTo(Math.max(x,xd),T+Math.max(0,xd-x));cx.lineTo(Math.min(x+pH,W-R),T+Math.min(pH,W-R-x))}
+    cx.stroke();cx.restore();
+    cx.fillStyle='rgba(238,241,255,.55)';cx.font='800 '+Math.min(64,Math.max(28,(W-R-xd)/5))+'px "Red Hat Display",sans-serif';cx.textAlign='center';cx.textBaseline='middle';
+    if(W-R-xd>60)cx.fillText('?',(xd+W-R)/2,T+pH/2);cx.textAlign='left';cx.font='12px "Red Hat Text",sans-serif';
+  }else{
+    cx.fillStyle='rgba(247,228,99,.05)';cx.fillRect(xd,T,W-R-xd,pH);
+    cx.strokeStyle='rgba(247,228,99,.6)';cx.setLineDash([3,3]);cx.beginPath();cx.moveTo(xd,T);cx.lineTo(xd,T+pH);cx.stroke();cx.setLineDash([]);
+    if(S.d0!=null&&S.d0<sc.d){const x0=X(S.d0)+bw/2;cx.strokeStyle='rgba(163,174,219,.5)';cx.setLineDash([2,4]);cx.beginPath();cx.moveTo(x0,T);cx.lineTo(x0,T+pH);cx.stroke();cx.setLineDash([]);cx.fillStyle='#a3aedb';cx.textBaseline='alphabetic';cx.fillText('chart started',Math.max(L+2,x0-cx.measureText('chart started').width-4),T+28)}
+  }
+  // volume
+  if(volH){let mv=0;for(let i=start;i<=last;i++)mv=Math.max(mv,b[i].v);const vb=T+pH+6+volH;
+    for(let i=start;i<=last;i++){const h=b[i].v/mv*volH;cx.fillStyle=b[i].c>=b[i].o?'rgba(79,193,198,.45)':'rgba(232,69,44,.45)';cx.fillRect(X(i)-Math.max(1,bw*.31),vb-h,Math.max(1,bw*.62),h)}}
+  // indicators
+  const line=(arr,col,dash,from,w)=>{cx.strokeStyle=col;cx.lineWidth=w||1.6;cx.setLineDash(dash||[]);cx.beginPath();let on=false;for(let i=from;i<=last;i++){const v=arr[i];if(v==null){on=false;continue}const x=X(i),y=Y(v);on?cx.lineTo(x,y):cx.moveTo(x,y);on=true}cx.stroke();cx.setLineDash([])};
+  cx.save();cx.beginPath();cx.rect(L,T,W-R-L,pH);cx.clip();
+  if(st.ind.pc){cx.strokeStyle='#a3aedb';cx.setLineDash([6,5]);cx.lineWidth=1;cx.beginPath();cx.moveTo(X(T0)-bw/2,Y(sc.pc));cx.lineTo(W-R,Y(sc.pc));cx.stroke();cx.setLineDash([])}
+  if(st.ind.or&&last>=T0+2){cx.strokeStyle='rgba(127,211,255,.7)';cx.setLineDash([2,4]);cx.lineWidth=1.2;for(const p of[sc.orh,sc.orl]){cx.beginPath();cx.moveTo(X(T0)-bw/2,Y(p));cx.lineTo(X(last)+bw/2,Y(p));cx.stroke()}cx.setLineDash([]);cx.fillStyle='rgba(127,211,255,.06)';cx.fillRect(X(T0)-bw/2,Y(sc.orh),3*bw,Y(sc.orl)-Y(sc.orh))}
+  if(st.ind.s200)line(sc.s200,'#c58bff',null,start,1.6);
+  if(st.ind.e20)line(sc.e20,'#8b9bff',null,start,1.8);
+  if(st.ind.e9)line(sc.e9,'#f7e463',null,start,1.6);
+  if(st.ind.vw)line(sc.vw,'#ffffff',[5,3],T0,2);
+  // candles
+  const cw=Math.max(1,bw*.64);
+  for(let i=start;i<=last;i++){const q=b[i],up=q.c>=q.o,col=up?'#4fc1c6':'#e8452c';cx.strokeStyle=col;cx.fillStyle=col;cx.lineWidth=1;const x=Math.round(X(i))+.5;cx.beginPath();cx.moveTo(x,Y(q.h));cx.lineTo(x,Y(q.l));cx.stroke();const y1=Y(Math.max(q.o,q.c)),y2=Y(Math.min(q.o,q.c));cx.fillRect(x-cw/2,y1,cw,Math.max(1,y2-y1))}
+  cx.restore();
+  // trade lines
+  const xEnd=S.revealed&&S.res?X(S.res.exI)+bw/2:W-R;
+  const tag=(p,col,txt)=>{const y=Y(p);cx.strokeStyle=col;cx.lineWidth=1.5;cx.setLineDash([7,4]);cx.beginPath();cx.moveTo(X(sc.d)-bw*3,y);cx.lineTo(xEnd,y);cx.stroke();cx.setLineDash([]);cx.fillStyle=col;cx.fillRect(W-R+1,y-10,R-2,20);cx.fillStyle='#0b1433';cx.font='700 12px "Red Hat Text",sans-serif';cx.textBaseline='middle';cx.fillText(txt+' '+p.toFixed(2),W-R+4,y);cx.font='12px "Red Hat Text",sans-serif'};
+  if(S.choice==='call'||S.choice==='put'){
+    tag(S.stop,'#e8452c','S');tag(S.target,'#7ddc8a','T');
+    const e=S.revealed&&S.res?S.res.e:b[sc.d].c;tag(e,'#eef1ff','E');
+  }
+  if(S.revealed&&S.res&&S.res.exI&&last>=S.res.exI){
+    const r=S.res;cx.fillStyle='#f7e463';cx.strokeStyle='#0b1433';cx.lineWidth=2;
+    cx.beginPath();cx.arc(X(r.exI),Y(r.ex),7,0,Math.PI*2);cx.fill();cx.stroke();
+    {const lab='Out: '+({stop:'stop',target:'target',backstop:'option −50%',time:'time stop',close:'3:30'}[r.why]);cx.font='700 12px "Red Hat Text",sans-serif';const w=cx.measureText(lab).width+10,lx=Math.min(W-R-w-2,X(r.exI)+10),ly=Y(r.ex)+(r.ex>=r.e===(S.choice==='call')?-26:12);cx.fillStyle='rgba(11,20,51,.85)';cx.fillRect(lx,ly,w,18);cx.fillStyle='#f7e463';cx.textBaseline='middle';cx.fillText(lab,lx+5,ly+9);cx.font='12px "Red Hat Text",sans-serif'}
+    cx.fillStyle='#f7e463';cx.strokeStyle='#0b1433';
+    cx.beginPath();cx.arc(X(sc.d+1),Y(r.e),5,0,Math.PI*2);cx.fillStyle='#eef1ff';cx.fill();cx.stroke();
+  }
+  // time axis
+  cx.fillStyle='#a3aedb';cx.textBaseline='alphabetic';cx.font='12px "Red Hat Text",sans-serif';
+  const every=bw*6>40?30:60;
+  for(let i=T0;i<start+slots;i++){const m=(i-T0)*5;if(m%every===0){const t=tLabel(m),w=cx.measureText(t).width;cx.fillText(t,Math.min(W-R-w,Math.max(L,X(i)-w/2)),H-6)}}
+}
+const ro=new ResizeObserver(()=>draw());ro.observe(cv);
+
+function nowText(){
+  const sc=S.sc,i=sc.d,q=sc.bars[i],m=(i-sc.T0+1)*5;
+  return`<b>${tLabel(m)} · SPY ${q.c.toFixed(2)}</b>VWAP ${sc.vw[i].toFixed(2)} · EMA 9 ${sc.e9[i].toFixed(2)} · EMA 20 ${sc.e20[i].toFixed(2)}${sc.s200[i]?' · SMA 200 '+sc.s200[i].toFixed(2):''}<br>Prior close ${sc.pc.toFixed(2)} · Opening range ${sc.orl.toFixed(2)} to ${sc.orh.toFixed(2)}`;
+}
+
+function renderStats(){
+  const avg=stats.n?Math.round(stats.sum/stats.n):0,wr=stats.taken?Math.round(stats.wins/stats.taken*100):0;
+  const chg=stats.eq-stats.start;
+  $('#stats').innerHTML=[
+    ['Charts',stats.n],['Avg score',stats.n?avg:'–'],['Win rate',stats.taken?wr+'%':'–'],
+    ['Sim account',usd(stats.eq)+'<span style="font:500 14px Red Hat Text,sans-serif;color:'+(chg>=0?'#7ddc8a':'#e8452c')+'"> '+(chg?money(chg):'')+'</span>']
+  ].map(([a,v])=>`<div class="st"><b>${v}</b><span>${a}</span></div>`).join('');
+}
+
+function renderHist(){
+  const h=stats.hist;
+  if(!h.length){$('#hist').innerHTML='<p class="empty">Your trades show here once you take or pass on a chart.</p>';return}
+  $('#hist').innerHTML=`<table class="stack"><thead><tr><th>Time</th><th>Day</th><th>Your call</th><th>Result</th><th>Score</th><th></th></tr></thead><tbody>${h.slice(0,15).map((x,i)=>`<tr><td>${esc(x.t)}</td><td>${esc(x.name)}</td><td>${esc(x.ch)}</td><td class="${x.pnl>0?'p':x.pnl<0?'n':''}">${x.ch==='Sit out'?'$0':esc(money(x.pnl))}</td><td>${x.score}</td><td>${x.seed!=null?`<button class="sec rv" data-i="${i}">Review</button>`:''}</td></tr>`).join('')}</tbody></table>`;
+}
+
+function setChoice(c){
+  if(S.revealed)return;
+  S.choice=c;
+  for(const[id,v]of[['#bCall','call'],['#bPut','put'],['#bSit','sit']])$(id).setAttribute('aria-pressed',String(c===v));
+  if(c==='sit'){reveal();return}
+  const e=S.sc.bars[S.sc.d].c,sg=c==='call'?1:-1,r5=v=>Math.round(v*20)/20;
+  S.stop=r5(e-sg*e*.0018);S.target=r5(e+sg*e*.0027);
+  $('#plan').classList.remove('hide');cv.classList.add('plan');
+  syncInputs();updatePlan();draw();
+}
+function syncInputs(){$('#iStop').value=S.stop.toFixed(2);$('#iTgt').value=S.target.toFixed(2);$('#iQty').value=S.qty;$('#iStrike').value=S.off}
+function valid(){
+  const e=S.sc.bars[S.sc.d].c;
+  if(!(S.qty>=1))return'Set at least 1 contract.';
+  if(S.choice==='call'&&!(S.stop<e&&S.target>e))return`For a call, the stop goes below ${e.toFixed(2)} and the target above it.`;
+  if(S.choice==='put'&&!(S.stop>e&&S.target<e))return`For a put, the stop goes above ${e.toFixed(2)} and the target below it.`;
+  return'';
+}
+function updatePlan(){
+  if(S.choice!=='call'&&S.choice!=='put')return;
+  const err=valid();$('#err').textContent=err;$('#bGo').disabled=!!err;
+  if(err){$('#calc').innerHTML='';return}
+  const p=D.planCalc(S.sc,opts(),stats.eq);
+  const cls=p.pct>10?'bad':p.pct>5?'w':'';
+  $('#calc').innerHTML=`${p.K} ${S.choice==='call'?'call':'put'} ≈ $${p.prem.toFixed(2)} a contract<br>Cost ${usd(p.cost)} · <span class="${cls}">${p.pct.toFixed(1)}% of ${usd(stats.eq)}</span><br>At stop ≈ ${money(p.atStop)} · At target ≈ ${money(p.atTgt)}<br>Reward to risk <span class="${p.rr<1.5?'w':''}">${p.rr.toFixed(1)}R</span> · 1-sd move left today ±$${p.em.toFixed(2)}`;
+}
+
+function reveal(){
+  const sc=S.sc;
+  S.eqAt=stats.eq;
+  if(S.choice==='call'||S.choice==='put'){if(valid())return;S.o=opts();S.res=D.simulate(sc,S.o);S.pc=D.planCalc(sc,S.o,stats.eq)}
+  S.revealed=true;cv.classList.remove('plan');$('#bGo').disabled=true;$('#bStep').disabled=true;
+  for(const b of document.querySelectorAll('.big'))b.disabled=true;
+  const end=sc.T0+77;
+  if(reduce){S.shown=end;draw();finish();return}
+  const tick=()=>{S.shown=Math.min(end,S.shown+1);draw();if(S.shown<end)requestAnimationFrame(tick);else finish()};
+  requestAnimationFrame(tick);
+}
+
+const WHY={stop:'Stopped out',target:'Target hit',backstop:'Option down 50%, auto exit',time:'30-minute time stop',close:'Closed at 3:30'};
+const dur=m=>m>=60?`${Math.floor(m/60)}h ${m%60}m`:`${m} min`;
+const opts=()=>({choice:S.choice,stop:S.stop,target:S.target,off:S.off,qty:S.qty,back:st.back});
+
+function finish(){
+  const sc=S.sc,res=S.res,sc2=D.score(sc,{choice:S.choice},res,S.pc);
+  const ch=S.choice==='sit'?'Sit out':S.choice==='call'?'Call':'Put';
+  stats.n++;stats.sum+=sc2.total;
+  if(res){stats.taken++;if(res.pnl>0){stats.wins++;stats.winsSince++}stats.eq+=res.pnl;if(res.pnl<0){stats.streak++;stats.winsSince=0}else if(res.pnl>0&&stats.winsSince>=2)stats.streak=0}
+  stats.hist.unshift({t:tLabel((sc.d-sc.T0+1)*5),name:sc.name,ch,pnl:res?res.pnl:0,score:sc2.total,d:sc.d,d0:S.d0,seed:S.seed,prevKind:S.prevKind,src:S.src,nd:S.src==='file'?fileDays.length:0,choice:S.choice,stop:S.stop,target:S.target,off:S.off,qty:S.qty,eq:S.eqAt,back:st.back});
+  stats.hist=stats.hist.slice(0,40);
+  LS.set('stats',stats);renderStats();renderHist();
+  renderResult(sc2,false);
+}
+
+function breakdownHTML(){
+  const sc=S.sc,res=S.res;
+  if(!res)return'<p class="small">No trade, so nothing gained or lost.</p>';
+  const o=S.o,bd=D.breakdown(sc,o,res),side=S.choice;
+  const rows=[
+    ['Filled',`${o.qty} × ${res.K} ${side} at $${res.prem.toFixed(2)} (${usd(res.prem*100*o.qty)} paid) at ${tLabel(bd.m0)}, SPY ${res.e.toFixed(2)}`],
+    ['Out',`${WHY[res.why]} at ${tLabel(Math.floor(res.exM/5)*5===res.exM?res.exM-5:Math.floor(res.exM/5)*5)}, SPY ${res.ex.toFixed(2)}, option worth $${res.xv.toFixed(2)}`],
+    ['SPY move',`${money(bd.move)} (what the move alone was worth)`],
+    [`Time decay, ${dur(bd.held)}`,money(bd.decay)],
+    ['Total',`${money(res.pnl)}`]
+  ];
+  let note='';
+  if(bd.later!=null)note=`SPY reached your target at ${tLabel(bd.later)}, but the trade was already closed by the ${res.why==='backstop'?'50% option exit, which you can turn off in the trade panel':'3:30 close'}.`;
+  else if(res.why==='target'&&res.pnl<=0)note=`SPY did reach your target, but it took ${dur(bd.held)}. Over that time the option lost more to time decay than the move added, so the trade still lost money.`;
+  else if(res.why==='stop')note='SPY touched your stop level, so the trade closed there.';
+  return`<table class="bd">${rows.map(([a,b])=>`<tr><th>${esc(a)}</th><td>${esc(b)}</td></tr>`).join('')}</table>`+(note?`<p class="lesson" style="border-color:#8b9bff">${esc(note)}</p>`:'')+'<p class="small">Option values are Black-Scholes estimates from the day\'s volatility, not market quotes.</p>';
+}
+
+function renderResult(sc2,isReview){
+  const sc=S.sc,res=S.res,o=S.o;
+  const mv=sc.move,dirTxt=`${(sc.hEnd-sc.d)*5>=120?"Next 2 hours":"From entry to 3:30"}: SPY ${mv>=0?'+':'−'}$${Math.abs(mv).toFixed(2)} (up to +$${sc.mfeUp.toFixed(2)}, down to −$${sc.mfeDn.toFixed(2)})`;
+  const best=sc.lab==='sit'?'Best play: sit out':`Best play: ${sc.lab}`;
+  const bar=(n,v,mx)=>`<div class="bar"><span>${n}</span><div><i style="width:${v/mx*100}%"></i></div><span>${v}/${mx}</span></div>`;
+  const streak=!isReview&&res&&stats.streak>=3?`<p class="streak">${stats.streak} losses in a row. Module 1: half size until 2 winners.</p>`:'';
+  const exitsTxt=res?` · 50% option exit ${o.back!==false?'on':'off'}`:'';
+  $('#res').innerHTML=`
+    ${isReview?'<p class="small" style="margin:0 0 6px">Reviewing an earlier chart</p>':''}
+    <div class="pl" style="color:${!res?'#eef1ff':res.pnl>0?'#7ddc8a':res.pnl<0?'#e8452c':'#eef1ff'}">${res?esc(money(res.pnl)):'Sat out · $0'}</div>
+    <p class="why">${res?`${WHY[res.why]} · ${res.R>=0?'+':''}${res.R.toFixed(1)}R${exitsTxt}`:'No trade taken'}</p>
+    <div class="score"><b>${sc2.total}</b><span>/ 100 · ${esc(sc.name)}</span></div>
+    <p class="small" style="margin:0">${esc(dirTxt)}. ${esc(best)}.</p>
+    <div class="bars">${bar('Read',sc2.read,40)}${bar('Plan',sc2.plan,20)}${bar('Size',sc2.size,20)}${bar('Result',sc2.result,20)}</div>
+    <p class="lesson">${esc(sc2.lesson)}</p>${streak}
+    <h3>How the money came out</h3>
+    ${breakdownHTML()}
+    <div id="ask" class="${sampleFn?'':'hide'}">
+      <h3>Ask about this chart</h3>
+      <div id="log"></div>
+      <textarea id="q" rows="2" placeholder="Why did I lose money if it reached my target?"></textarea>
+      <div class="row"><button class="sec" id="bAsk">Ask</button><button class="sec hide" id="bStopAsk">Stop</button></div>
+      <p class="small">Answers use your Claude account and see this chart's candles and your trade.</p>
+    </div>
+    <button class="go" id="bNext" style="margin-top:14px">${isReview?'Back to drilling':'Next chart'}</button>`;
+  $('#res').classList.remove('hide');$('#decide').classList.add('hide');
+  $('#bNext').addEventListener('click',deal);
+  $('#bAsk').addEventListener('click',ask);
+  $('#bStopAsk').addEventListener('click',()=>askCtl&&askCtl.abort());
+  $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();e.stopPropagation();ask()}});
+  if(!isReview)$('#bNext').focus({preventScroll:true});
+  if(innerWidth<=920&&!isReview)$('#res').scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest'});
+}
+
+function openReview(i){
+  const h=stats.hist[i];if(!h||h.seed==null)return;
+  let sc;
+  if(h.src==='file'){if(fileDays.length!==h.nd){$('#fileMsg').textContent='Load the same file again to review that chart.';return}sc=D.fromFile(fileDays,h.seed)}
+  else sc=D.synthetic(h.seed,h.prevKind);
+  if(h.d!=null)D.atD(sc,h.d);else D.atD(sc,sc.dOld);
+  S={sc,d0:h.d0!=null?h.d0:sc.d,choice:h.choice,stop:h.stop,target:h.target,off:h.off,qty:h.qty,shown:sc.T0+77,revealed:true,res:null,pc:null,seed:h.seed,prevKind:h.prevKind,src:h.src,eqAt:h.eq,chat:[],o:null};
+  if(h.choice!=='sit'){S.o={choice:h.choice,stop:h.stop,target:h.target,off:h.off,qty:h.qty,back:h.back!==false};S.res=D.simulate(sc,S.o);S.pc=D.planCalc(sc,S.o,h.eq)}
+  $('#now').innerHTML=nowText();cv.classList.remove('plan');
+  renderResult(D.score(sc,{choice:h.choice},S.res,S.pc),true);draw();
+  document.querySelector('.chart').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+}
+
+let sampleFn=null,askCtl=null;
+if(window.claude&&claude.use)claude.use('sample').then(f=>{sampleFn=f||null;if(sampleFn&&$('#ask'))$('#ask').classList.remove('hide')}).catch(()=>{});
+
+function chartContext(){
+  const sc=S.sc,b=sc.bars,T0=sc.T0,res=S.res,o=S.o;
+  const rows=[];for(let i=T0;i<T0+78;i++){const q=b[i];rows.push(`${tLabel((i-T0)*5)}${i===sc.d?' [DECISION, bar shown last before entry]':''}${S.d0!=null&&S.d0<sc.d&&i===S.d0?' [CHART STARTED HERE; the trader stepped forward candle by candle from here]':''} O ${q.o.toFixed(2)} H ${q.h.toFixed(2)} L ${q.l.toFixed(2)} C ${q.c.toFixed(2)} VWAP ${sc.vw[i].toFixed(2)} EMA9 ${sc.e9[i].toFixed(2)} EMA20 ${sc.e20[i].toFixed(2)}`)}
+  const stepNote=(S.d0!=null&&S.d0<sc.d?`The chart first showed bars through ${tLabel((S.d0-T0+1)*5)}. The trader stepped forward ${sc.d-S.d0} candle(s) and acted after the ${tLabel((sc.d-T0+1)*5)} close. `:'');
+  let tr='The trader sat out this chart.';
+  if(res){const bd=D.breakdown(sc,o,res);
+    tr=`Trade: ${o.qty} contract(s) of the ${res.K} ${S.choice}, 0DTE. Entry at next bar open ${tLabel(bd.m0)}: SPY ${res.e.toFixed(2)}, premium $${res.prem.toFixed(2)}. Planned stop (SPY) ${o.stop.toFixed(2)}, planned target (SPY) ${o.target.toFixed(2)}. Exit: ${WHY[res.why]} at minute ${res.exM} after 9:30, SPY ${res.ex.toFixed(2)}, option value $${res.xv.toFixed(2)}. P&L ${money(res.pnl)}. Breakdown: SPY move alone ${money(bd.move)}, time decay over ${dur(bd.held)} ${money(bd.decay)}.${bd.later!=null?` SPY later reached the target at ${tLabel(bd.later)}, after the trade had closed.`:''} Premium was ${S.pc.pct.toFixed(1)}% of the account (${usd(S.eqAt)}).`}
+  const sc2=D.score(sc,{choice:S.choice},res,S.pc);
+  return`You are a trading coach inside a practice page. The trader drilled one 0DTE SPY chart and has questions about it. Answer in plain, direct words, under 150 words unless asked for more, using only the data below. Do not invent prices. If the answer is a rule of the simulator, say so plainly.
+
+Data: ${sc.src==='file'?sc.name+' (real bars from the trader\'s file)':'synthetic session that behaves like a SPY day, not real prices'}. Day type revealed after the trade: ${sc.name}. Prior close ${sc.pc.toFixed(2)}. Opening range (first 15 min) ${sc.orl.toFixed(2)} to ${sc.orh.toFixed(2)}. Annualized volatility used for option prices: ${(sc.sig*100).toFixed(1)}%.
+
+Simulator rules: entry at the next bar's open after the decision bar; strike picked from the decision bar's close. Each later bar is checked in this order: SPY stop (counts first if a bar touches both), SPY target, ${o&&o.back===false?'':'option value at or under 50% of premium at a bar close (auto exit), '}forced exit at the 3:30 close. Option values come from Black-Scholes with that volatility and the time left until 4:00, so time decay is included. Scoring: Read 40 (first 0.3% move within 2 hours after entry decides call, put or sit), Plan 20, Size 20 (premium vs account: 5% or less full marks), Result 20. Best play here: ${sc.lab}. This trade scored ${sc2.total} (Read ${sc2.read}, Plan ${sc2.plan}, Size ${sc2.size}, Result ${sc2.result}). Lesson shown: ${sc2.lesson}
+
+The trader's course rules: premium at most 5% of the account (8% for A+ setups, never over 10%); no trades in the first 15 minutes; 10:00 to 11:30 is the best window; 11:30 to 1:30 is lunch chop; above VWAP favor calls, below favor puts, VWAP crossed back and forth means chop; 9 EMA over 20 EMA sloping up is an uptrend; stop at the level that proves the idea wrong; target at least 1.5 times the stop and inside the expected move; close 0DTE trades by 3:30. The trader does not use a 30-minute time stop.
+
+${stepNote}${tr}
+
+5-minute bars for the day (time is bar start, New York):
+${rows.join('\n')}`;
+}
+
+function addLog(who,text){const d=document.createElement('div');d.className='msg '+who;const b=document.createElement('b');b.textContent=who==='me'?'You':'Claude';const p=document.createElement('p');p.textContent=text;d.append(b,p);$('#log').append(d);return p}
+
+async function ask(){
+  const q=$('#q').value.trim();if(!q||!sampleFn||askCtl)return;
+  $('#q').value='';addLog('me',q);const out=addLog('ai','Thinking...');
+  S.chat.push({role:'user',content:q});
+  askCtl=new AbortController();$('#bAsk').disabled=true;$('#bStopAsk').classList.remove('hide');
+  try{
+    const {text}=await sampleFn([{role:'user',content:chartContext()},...S.chat],{cache:false,signal:askCtl.signal,onText:({text})=>{out.textContent=text}});
+    out.textContent=text;S.chat.push({role:'assistant',content:text});
+  }catch(e){
+    out.textContent=e&&e.text?e.text:'';
+    const c=e&&e.code;
+    if(c==='not_granted'||c==='sampling_disabled'||c==='not_declared'||c==='capability_disabled'||c==='capability_removed'){out.textContent='Asking Claude is not available here.';sampleFn=null}
+    else if(c==='rate_limited')out.textContent+=(out.textContent?'\n\n':'')+'Too many questions right now. Try again in a little while.';
+    else if(c!=='cancelled')out.textContent+=(out.textContent?'\n\n':'')+'That answer did not come through. Try asking again.';
+    S.chat.pop();
+  }finally{askCtl=null;if($('#bAsk'))$('#bAsk').disabled=false;if($('#bStopAsk'))$('#bStopAsk').classList.add('hide')}
+}
+
+function stepInfo(){
+  const sc=S.sc,n=sc.d-S.d0,atMax=sc.d>=D.maxD(sc);
+  $('#bStep').disabled=S.revealed||atMax;
+  $('#stepInfo').textContent=atMax?'11:30 is the last entry. Trade or sit out.':n?`${n} candle${n>1?'s':''} past where the chart started`:'';
+}
+function stepFwd(){
+  if(S.revealed||S.sc.d>=D.maxD(S.sc))return;
+  D.setD(S.sc,S.sc.d+1);S.shown=S.sc.d;
+  $('#now').innerHTML=nowText();stepInfo();updatePlan();draw();
+}
+function deal(){
+  const seed=(Math.random()*4294967296)>>>0;
+  let sc,prevKind=-1;
+  if(st.src==='file'&&fileDays.length>=2)sc=D.fromFile(fileDays,seed);
+  else{prevKind=lastKind;sc=D.synthetic(seed,lastKind);lastKind=sc.kind}
+  S={sc,d0:sc.d,choice:null,stop:0,target:0,off:S.off||0,qty:S.qty||1,shown:sc.d,revealed:false,res:null,pc:null,seed,prevKind,src:sc.src,eqAt:stats.eq,chat:[],o:null};
+  if(askCtl)askCtl.abort();
+  $('#res').classList.add('hide');$('#decide').classList.remove('hide');$('#plan').classList.add('hide');cv.classList.remove('plan');
+  for(const b of document.querySelectorAll('.big')){b.disabled=false;b.setAttribute('aria-pressed','false')}
+  $('#err').textContent='';$('#now').innerHTML=nowText();
+  $('#srcnote').textContent=sc.src==='file'?'Real SPY bars from your file. The day and decision time are random.':'Synthetic sessions built to trade like SPY 5-minute days (trend days, chop, VWAP reclaims and rejections, gap fills, failed breakouts). They are not real prices. Load a real SPY 5-minute CSV under Settings to drill on real days.';
+  $('#read').textContent='';stepInfo();
+  draw();
+}
+
+/* events */
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const k=b.dataset.k;st.ind[k]=st.ind[k]?0:1;LS.set('ind',st.ind);renderChips();draw()});
+$('#bCall').addEventListener('click',()=>setChoice('call'));
+$('#bPut').addEventListener('click',()=>setChoice('put'));
+$('#bSit').addEventListener('click',()=>setChoice('sit'));
+$('#bGo').addEventListener('click',reveal);
+$('#bStep').addEventListener('click',stepFwd);
+$('#iStop').addEventListener('input',e=>{const v=parseFloat(e.target.value);if(isFinite(v)){S.stop=v;updatePlan();draw()}});
+$('#iTgt').addEventListener('input',e=>{const v=parseFloat(e.target.value);if(isFinite(v)){S.target=v;updatePlan();draw()}});
+$('#iQty').addEventListener('input',e=>{const v=Math.max(0,Math.floor(+e.target.value||0));S.qty=v;LS.set('qty',v);updatePlan()});
+$('#iStrike').addEventListener('change',e=>{S.off=+e.target.value;updatePlan()});
+document.querySelector('#plan .f').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;e.preventDefault();const a=b.dataset.a;S[a]=Math.round((S[a]+(+b.dataset.d)*.1)*100)/100;syncInputs();updatePlan();draw()});
+
+let drag=false;
+function applyY(ev){
+  if(S.revealed||(S.choice!=='call'&&S.choice!=='put')||!view)return;
+  const r=cv.getBoundingClientRect(),p=Math.round(view.inv(ev.clientY-r.top)*20)/20,e=S.sc.bars[S.sc.d].c;
+  const below=p<e;
+  if(S.choice==='call'){if(below)S.stop=p;else S.target=p}else{if(below)S.target=p;else S.stop=p}
+  syncInputs();updatePlan();draw();
+}
+cv.addEventListener('pointerdown',ev=>{if(S.choice==='call'||S.choice==='put'){drag=true;try{cv.setPointerCapture(ev.pointerId)}catch(e){}applyY(ev)}});
+cv.addEventListener('pointermove',ev=>{
+  if(drag){applyY(ev);return}
+  if(!view||!S.sc)return;
+  const r=cv.getBoundingClientRect(),i=view.idx(ev.clientX-r.left),sc=S.sc;
+  if(i<view.start||i>S.shown){$('#read').textContent='';return}
+  const q=sc.bars[i],m=i>=sc.T0?tLabel((i-sc.T0)*5):'prior day';
+  $('#read').textContent=`${m}  O ${q.o.toFixed(2)}  H ${q.h.toFixed(2)}  L ${q.l.toFixed(2)}  C ${q.c.toFixed(2)}`+(sc.vw[i]?`  ·  VWAP ${sc.vw[i].toFixed(2)}`:'')+`  ·  EMA 9 ${sc.e9[i].toFixed(2)}  ·  EMA 20 ${sc.e20[i].toFixed(2)}`;
+});
+let sw=null;
+cv.addEventListener('pointerdown',ev=>{sw=(!S.revealed&&S.choice!=='call'&&S.choice!=='put')?{x:ev.clientX,y:ev.clientY}:null});
+cv.addEventListener('pointerup',ev=>{
+  if(!sw||!view)return;const dx=ev.clientX-sw.x,dy=ev.clientY-sw.y;sw=null;
+  if(dx<-30&&Math.abs(dy)<Math.abs(dx)){stepFwd();return}
+  if(Math.abs(dx)<10&&Math.abs(dy)<10){const r=cv.getBoundingClientRect();if(view.idx(ev.clientX-r.left)>S.sc.d)stepFwd()}
+});
+const endDrag=()=>{drag=false};cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,select,textarea')&&e.key!=='Enter')return;
+  const k=e.key.toLowerCase();
+  if(!S.revealed){if(k==='arrowright'&&!e.target.matches('input,select,textarea')){e.preventDefault();stepFwd()}else if(k==='c')setChoice('call');else if(k==='p')setChoice('put');else if(k==='s')setChoice('sit');else if(k==='enter'&&(S.choice==='call'||S.choice==='put')){e.preventDefault();reveal()}}
+  else if((k==='enter'||k==='n')&&!$('#res').classList.contains('hide')){e.preventDefault();deal()}
+});
+
+$('#iAcct').value=st.acct;
+$('#iBack').checked=st.back;
+$('#iBack').addEventListener('change',e=>{st.back=e.target.checked;LS.set('back',st.back)});
+$('#hist').addEventListener('click',e=>{const b=e.target.closest('.rv');if(b)openReview(+b.dataset.i)});
+$('#iAcct').addEventListener('change',e=>{const v=Math.max(100,Math.round(+e.target.value||0));st.acct=v;LS.set('acct',v);if(!stats.n){stats=freshStats();LS.set('stats',stats);renderStats();updatePlan()}else $('#fileMsg').textContent='New starting amount applies after you reset the score and account.'});
+$('#bReset').addEventListener('click',()=>{stats=freshStats();LS.set('stats',stats);renderStats();renderHist();updatePlan();$('#fileMsg').textContent='Score and account reset to '+usd(st.acct)+'.'});
+$('#iSrc').addEventListener('change',e=>{st.src=e.target.value;deal()});
+$('#iFile').addEventListener('change',e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  $('#fileMsg').textContent='Reading '+f.name+'…';
+  f.text().then(t=>{
+    const days=D.parseCSV(t);
+    if(days.length<2){$('#fileMsg').textContent='Could not find at least 2 full regular-session days (9:30 to 4:00 New York time) in that file.';return}
+    fileDays=days;const o=$('#iSrc').options[1];o.disabled=false;o.textContent=`Your file (${days.length} days)`;
+    $('#iSrc').value='file';st.src='file';
+    $('#fileMsg').textContent=`Loaded ${days.length} days, ${days[0].date} to ${days[days.length-1].date}. Charts now come from your file.`;
+    deal();
+  }).catch(()=>{$('#fileMsg').textContent='Could not read that file.'});
+});
+
+renderChips();renderStats();renderHist();deal();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+}
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  /* A new version installed: reload once so you're on it. Scores and history are kept. */
+  var reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () { if (reloaded) return; reloaded = true; location.reload(); });
+}
+</script>
+</body>
+</html>
