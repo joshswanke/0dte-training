@@ -65,6 +65,7 @@ input,select{font:500 16px "Red Hat Text",sans-serif;color:var(--ink);background
 .hint{font-size:13px;color:var(--mute);margin:8px 0 0}
 .res .pl{font:800 34px/1.1 "Red Hat Display",sans-serif}
 .res .why{color:var(--mute);margin:2px 0 10px}
+.dayfin{margin:2px 0 8px;font-size:14px;color:var(--mute);line-height:1.4}.dayfin b{color:#eef1ff;font-weight:600}
 .score{display:flex;align-items:baseline;gap:8px;margin:6px 0}
 .score b{font:800 40px/1 "Red Hat Display",sans-serif;color:var(--acc)}
 .bars{display:grid;gap:6px;margin:8px 0 12px}
@@ -194,9 +195,9 @@ kbd{font:12px "Red Hat Text",sans-serif;border:1px solid var(--line);border-radi
       <button class="sec" id="bPriv">Privacy</button>
       <button class="sec" id="bDisc">Disclaimer</button>
     </div>
-    <p class="note" id="appVer">Version: Dec 12, 2026 17:20 UTC</p>
+    <p class="note" id="appVer">Version: Dec 12, 2026 17:27 UTC</p>
     <p class="note" id="setMsg"></p>
-    <p class="small">Scoring: Read 40 (did the next 2 hours move 0.3% your way first), Plan 20 (stop and target placement), Size 20 (premium vs account), Result 20. Option prices are estimates from Black-Scholes, not market quotes.</p>
+    <p class="small">Scoring: Read 40 (which way SPY finished from your entry to 3:30), Plan 20 (stop and target placement), Size 20 (premium vs account), Result 20. Option prices are estimates from Black-Scholes, not market quotes.</p>
   </section>
 </div>
 
@@ -241,8 +242,8 @@ kbd{font:12px "Red Hat Text",sans-serif;border:1px solid var(--line);border-radi
   <p>Every chart is scored out of 100.</p>
   <h3>How the 100 points split</h3>
   <ul>
-    <li><b>Read, 40:</b> you picked the side the day went. Picking a side on a day that went nowhere gets 10, and the wrong side gets 0. Sitting out a day that went nowhere gets 40, and sitting out a real move gets 20.</li>
-    <li><b>Plan, 20:</b> 10 for a target at least 1.5 times as far as your stop (5 for 1 to 1.5 times). 5 for a stop between 0.06% and 0.6% of the price away. 5 for a target within the move the day can still reasonably make.</li>
+    <li><b>Read, 40:</b> you picked the side the day went, judged by where SPY finished at 3:30 compared with your entry. Getting stopped out doesn't change this: if the day finished your way, you get the full 40, and the stop costs you on Plan and Result instead. A day that finished within 0.3% goes to whichever side moved clearly further, or counts as a sit-out day if neither did. Picking a side on a sit-out day gets 10 (20 if it moved 0.3% your way at some point). The wrong side gets 0, or 15 if it moved 0.3% your way first. Sitting out a sit-out day gets 40, and sitting out a real move gets 20.</li>
+    <li><b>Plan, 20:</b> 10 for a target at least 1.5 times as far as your stop (5 for 1 to 1.5 times). 5 for a stop between 0.06% and 0.6% of the price away. 5 for a target within the move the day can still reasonably make. If you picked the right side and your stop still got hit, you lose 5 here, because the stop didn't fit the day.</li>
     <li><b>Size, 20:</b> 20 if the premium is 5% of your account or less, 14 up to 8%, 6 up to 10%, and 0 above that.</li>
     <li><b>Result, 20:</b> 20 if the trade hit your target for a profit, 12 for any other profit, 6 for a small loss (under 10% of the premium), and 0 otherwise.</li>
   </ul>
@@ -374,17 +375,25 @@ M.maxD=sc=>sc.T0+23;/* last entry: fill at the 11:30 open */
 M.setD=(sc,d)=>{sc.d=Math.max(sc.T0+2,Math.min(M.maxD(sc),d));M.label(sc);return sc};
 M.atD=(sc,d)=>{sc.d=d;M.label(sc);return sc};
 M.label=sc=>{
-  const b=sc.bars,e=b[sc.d+1].o,k=.003*e,end=Math.min(sc.d+24,sc.T0+71);
-  let lab='sit',hi=e,lo=e;
+  /* Direction is judged on the whole rest of the session, entry to the 3:30 close:
+     1) if SPY finished 0.3% or more from entry, that is the side;
+     2) if it finished flat but one side's move was clearly bigger (1.5x), that side;
+     3) a day that stayed inside 0.3% both ways, or whipped both ways and finished flat, is a sit. */
+  const b=sc.bars,e=b[sc.d+1].o,k=.003*e,end=sc.T0+71;
+  let hi=e,lo=e,hiI=sc.d+1,loI=sc.d+1;
   for(let i=sc.d+1;i<=end;i++){
-    hi=Math.max(hi,b[i].h);lo=Math.min(lo,b[i].l);
-    if(lab!=='sit')continue;
-    const up=b[i].h>=e+k,dn=b[i].l<=e-k;
-    if(up&&dn){lab='mixed'}else if(up)lab='call';else if(dn)lab='put';
-    if(lab!=='sit')sc.labI=i;
+    if(b[i].h>hi){hi=b[i].h;hiI=i}
+    if(b[i].l<lo){lo=b[i].l;loI=i}
   }
-  if(lab==='mixed')lab='sit';
-  sc.lab=lab;sc.k=k;sc.mfeUp=hi-e;sc.mfeDn=e-lo;sc.move=b[end].c-e;sc.hEnd=end;
+  const net=b[end].c-e,up=hi-e,dn=e-lo;
+  let lab;
+  if(Math.abs(net)>=k)lab=net>0?'call':'put';
+  else if(up<k&&dn<k)lab='sit';
+  else if(up>=k&&up>=1.5*dn)lab='call';
+  else if(dn>=k&&dn>=1.5*up)lab='put';
+  else lab='sit';
+  sc.lab=lab;sc.k=k;sc.e=e;sc.mfeUp=up;sc.mfeDn=dn;sc.hiI=hiI;sc.loI=loI;sc.move=net;sc.hEnd=end;
+  sc.chop=lab==='sit'&&(up>=k||dn>=k);
 };
 
 const erf=x=>{const s=Math.sign(x);x=Math.abs(x);const t=1/(1+.3275911*x);const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return s*y};
@@ -433,33 +442,44 @@ M.ctx=sc=>{
 };
 
 M.score=(sc,o,res,pc)=>{
-  const lab=sc.lab,cx=M.ctx(sc);let read,plan,size,result,lesson;
-  const dollars=v=>'$'+Math.abs(v).toFixed(2);
+  const lab=sc.lab,cx=M.ctx(sc),b=sc.bars;let read,plan,size,result,lesson;
+  const dollars=v=>'$'+Math.abs(v).toFixed(2),net=sc.move;
+  const tAt=i=>{const m=(i-sc.T0)*5+570;let h=Math.floor(m/60);const mm=m%60;h=h>12?h-12:h;return`${h}:${String(mm).padStart(2,'0')}`};
   if(o.choice==='sit'){
     read=lab==='sit'?40:20;plan=20;size=20;result=lab==='sit'?20:8;
-    if(lab==='sit')lesson='Good pass. Nothing clean came next, and sitting out cost $0.';
+    if(lab==='sit')lesson=sc.chop?`Good pass. Price swung both ways and finished only ${dollars(net)} from where you would have entered. Days like that chew up both sides.`:'Good pass. Nothing clean came next, and sitting out cost $0.';
     else{
       const dirUp=lab==='call',al=dirUp?(cx.above&&cx.up):(!cx.above&&!cx.up);
-      lesson=`You passed on a ${dollars(sc.k)} move ${dirUp?'up':'down'}. `+(al?`The tell: price ${dirUp?'above':'below'} VWAP with the 9 EMA ${dirUp?'over':'under'} the 20.`:'The chart was mixed here, so passing was fair.');
+      const big=Math.abs(net)>=sc.k?`SPY finished ${dollars(net)} ${dirUp?'higher':'lower'} by 3:30`:`SPY ran ${dollars(dirUp?sc.mfeUp:sc.mfeDn)} ${dirUp?'up':'down'} at its best`;
+      lesson=`You passed on a ${dirUp?'call':'put'} day: ${big}. `+(al?`The tell: price ${dirUp?'above':'below'} VWAP with the 9 EMA ${dirUp?'over':'under'} the 20.`:'The chart was mixed here, so passing was fair.');
     }
     return{read,plan,size,result,total:read+plan+size+result,lesson};
   }
-  const isC=o.choice==='call';
-  read=lab===o.choice?40:lab==='sit'?10:0;
+  const isC=o.choice==='call',sg=isC?1:-1;
+  const myBest=isC?sc.mfeUp:sc.mfeDn,myNet=sg*net;
+  read=lab===o.choice?40:lab==='sit'?(myBest>=sc.k?20:10):(myBest>=sc.k?15:0);
   plan=(pc.rr>=1.5?10:pc.rr>=1?5:0)+(pc.stopPct>=.06&&pc.stopPct<=.6?5:0)+(pc.tgtDist<=pc.em?5:0);
+  const shaken=lab===o.choice&&(res.why==='stop'||res.why==='backstop');
+  if(shaken&&res.why==='stop')plan=Math.max(0,plan-5);
   size=pc.pct<=5?20:pc.pct<=8?14:pc.pct<=10?6:0;
   result=res.why==='target'&&res.pnl>0?20:res.pnl>0?12:Math.abs(res.pnl)<pc.cost*.1?6:0;
   const held=Math.round(res.exM-(sc.d+1-sc.T0)*5),heldTxt=held>=60?`${Math.floor(held/60)}h ${held%60}m`:`${held} minutes`;
   const wrongSide=isC?(!cx.above&&!cx.up):(cx.above&&cx.up);
+  const early=isC?cx.c<cx.vw:cx.c>cx.vw;
+  const fin=Math.abs(net)>=sc.k?`the day finished ${dollars(net)} your way by 3:30`:`SPY ran ${dollars(myBest)} your way`;
   if(pc.pct>10)lesson=`Premium was ${pc.pct.toFixed(1)}% of the account. Keep a 0DTE trade at 5% or less, and never above 10%.`;
-  else if(lab!=='sit'&&lab!==o.choice)lesson=wrongSide?`${isC?'Calls below VWAP with the 9 EMA under the 20':'Puts above VWAP with the 9 EMA over the 20'}. That side belongs to the ${isC?'sellers':'buyers'}.`:'Price went the other way. Let the market show direction first, then enter on a hold at a level.';
-  else if(lab==='sit')lesson=cx.crosses>=3?`VWAP got crossed ${cx.crosses} times in the last hour. That is chop: stay out.`:cx.lunch?'Lunch window chop (11:30 to 1:30). Trade less or not at all.':'No clean move followed. On days like this, a stop at the level that proves you wrong keeps the damage small.';
-  else if(res.why==='stop'||res.why==='backstop')lesson=`Right direction, but you got shaken out. Put the stop where the idea is wrong (past VWAP ${cx.vw.toFixed(2)} or the 20 EMA ${cx.e20.toFixed(2)}), not just past the last candle.`;
+  else if(shaken&&res.why==='stop'){
+    let adv=0;for(let i=sc.d+1;i<=res.exI;i++)adv=Math.max(adv,isC?sc.e-b[i].l:b[i].h-sc.e);
+    lesson=`Right direction: ${fin}, but your stop was hit at ${tAt(res.exI)} first. `+(early?`You entered before the chart confirmed, with price still ${isC?'below':'above'} VWAP (${cx.vw.toFixed(2)}). Wait for a 5-minute close back ${isC?'above':'below'} VWAP or the 9 EMA, then enter.`:`The stop sat ${dollars(Math.abs(sc.e-o.stop))} from entry and price pulled back ${dollars(adv)} before the move. Put the stop where the idea is wrong (past VWAP ${cx.vw.toFixed(2)} or the 20 EMA ${cx.e20.toFixed(2)}), and use fewer contracts so the wider stop still fits.`);
+  }
+  else if(shaken)lesson=`Right direction: ${fin}, but the option lost half its value before the move came, so the 50% exit closed it. `+(early?`Entering before price got back ${isC?'above':'below'} VWAP cost time you didn't have.`:'On 0DTE, a slow start costs a lot of premium. Enter closer to the move.');
+  else if(lab!=='sit'&&lab!==o.choice)lesson=myBest>=sc.k?`SPY did move ${dollars(myBest)} your way at first, but the day finished ${dollars(net)} the other way. Take some profit into the first push, or trail the stop behind the 9 EMA.`:wrongSide?`${isC?'Calls below VWAP with the 9 EMA under the 20':'Puts above VWAP with the 9 EMA over the 20'}. That side belongs to the ${isC?'sellers':'buyers'}.`:'Price went the other way. Let the market show direction first, then enter on a hold at a level.';
+  else if(lab==='sit')lesson=sc.chop?`Price swung both ways and finished only ${dollars(net)} from entry. `+(cx.crosses>=3?`VWAP got crossed ${cx.crosses} times in the last hour. That is chop: stay out.`:'Without a clean side, sitting out was the better play.'):cx.crosses>=3?`VWAP got crossed ${cx.crosses} times in the last hour. That is chop: stay out.`:cx.lunch?'Lunch window chop (11:30 to 1:30). Trade less or not at all.':'No clean move followed. On days like this, a stop at the level that proves you wrong keeps the damage small.';
   else if(res.why==='target'&&res.pnl<=0)lesson=`Price hit your target, but it took ${heldTxt}. Time decay ate more than the move paid. 0DTE premium melts every minute, so a target has to come fast or it isn't worth holding for.`;
   else if(pc.rr<1.5)lesson=`Right call, but the target was only ${pc.rr.toFixed(1)}R. Aim for at least 1.5 times the stop.`;
   else if(pc.pct>5)lesson=`Good read. Size ran ${pc.pct.toFixed(1)}% of the account, over the 5% line.`;
   else if(res.why==='target')lesson='Clean: right side of VWAP, stop and target set before entry, size inside 5%. That is the whole plan working together.';
-  else lesson='Right direction, trade closed before the target. Trail the rest with a 5-minute close through the 9 EMA.';
+  else lesson=`Right direction: ${fin}. The trade closed before your target, so trail the rest with a 5-minute close through the 9 EMA.`;
   return{read,plan,size,result,total:read+plan+size+result,lesson};
 };
 
@@ -657,7 +677,7 @@ function finish(){
   else{stats.sitN=(stats.sitN||0)+1;if(sc.lab==='sit')stats.sitOk=(stats.sitOk||0)+1}
   buzz(!res?'tap':res.pnl>0?'ok':res.pnl<0?'bad':'tap');
   if(res){stats.taken++;if(res.pnl>0){stats.wins++;stats.winsSince++}stats.eq+=res.pnl;if(res.pnl<0){stats.streak++;stats.winsSince=0}else if(res.pnl>0&&stats.winsSince>=2)stats.streak=0}
-  stats.hist.unshift({t:tLabel((sc.d-sc.T0+1)*5),name:sc.name,ch,pnl:res?res.pnl:0,score:sc2.total,d:sc.d,d0:S.d0,seed:S.seed,prevKind:S.prevKind,src:S.src,choice:S.choice,stop:S.stop,target:S.target,off:S.off,qty:S.qty,eq:S.eqAt,back:st.back});
+  stats.hist.unshift({t:tLabel((sc.d-sc.T0+1)*5),name:sc.name,ch,pnl:res?res.pnl:0,score:sc2.total,read:sc2.read,d:sc.d,d0:S.d0,seed:S.seed,prevKind:S.prevKind,src:S.src,choice:S.choice,stop:S.stop,target:S.target,off:S.off,qty:S.qty,eq:S.eqAt,back:st.back});
   stats.hist=stats.hist.slice(0,40);
   LS.set('stats',stats);renderStats();renderHist();
   renderResult(sc2,false);
@@ -665,7 +685,7 @@ function finish(){
 
 function breakdownHTML(){
   const sc=S.sc,res=S.res;
-  if(!res)return'<p class="small">No trade, so nothing gained or lost.</p>';
+  if(!res)return'<p class="note">No trade, so nothing gained or lost.</p>';
   const o=S.o,bd=D.breakdown(sc,o,res),side=S.choice;
   const rows=[
     ['Filled',`${o.qty} × ${res.K} ${side} at $${res.prem.toFixed(2)} (${usd(res.prem*100*o.qty)} paid) at ${tLabel(bd.m0)}, price ${res.e.toFixed(2)}`],
@@ -678,22 +698,25 @@ function breakdownHTML(){
   if(bd.later!=null)note=`Price reached your target at ${tLabel(bd.later)}, but the trade was already closed by the ${res.why==='backstop'?'50% option exit, which you can turn off in the trade panel':'3:30 close'}.`;
   else if(res.why==='target'&&res.pnl<=0)note=`Price did reach your target, but it took ${dur(bd.held)}. Over that time the option lost more to time decay than the move added, so the trade still lost money.`;
   else if(res.why==='stop')note='Price touched your stop level, so the trade closed there.';
-  return`<table class="bd">${rows.map(([a,b])=>`<tr><th>${esc(a)}</th><td>${esc(b)}</td></tr>`).join('')}</table>`+(note?`<p class="lesson" style="border-color:#8b9bff">${esc(note)}</p>`:'')+'<p class="small">Option values are Black-Scholes estimates from the day\'s volatility, not market quotes.</p>';
+  return`<table class="bd">${rows.map(([a,b])=>`<tr><th>${esc(a)}</th><td>${esc(b)}</td></tr>`).join('')}</table>`+(note?`<p class="lesson" style="border-color:#8b9bff">${esc(note)}</p>`:'')+'<p class="note">Option values are Black-Scholes estimates from the day\'s volatility, not market quotes.</p>';
 }
 
 function renderResult(sc2,isReview){
   const sc=S.sc,res=S.res,o=S.o;
-  const mv=sc.move,dirTxt=`${(sc.hEnd-sc.d)*5>=120?"Next 2 hours":"From entry to 3:30"}: ${mv>=0?'+':'−'}$${Math.abs(mv).toFixed(2)} (up to +$${sc.mfeUp.toFixed(2)}, down to −$${sc.mfeDn.toFixed(2)})`;
-  const best=sc.lab==='sit'?'Best play: sit out':`Best play: ${sc.lab}`;
+  const mv=sc.move,f2=v=>'$'+Math.abs(v).toFixed(2),flat=Math.abs(mv)<sc.k;
+  const side=S.choice==='sit'?null:S.choice==='call'?1:-1;
+  const fin=flat?`SPY finished flat, ${mv>=0?'+':'−'}${f2(mv)} from entry by 3:30`:side==null?`SPY finished ${mv>0?'up':'down'} ${f2(mv)} from entry by 3:30`:`SPY finished ${f2(mv)} ${side*mv>0?'in your direction':'against you'} by 3:30`;
+  const dirTxt=`${fin}. Best it got: up ${f2(sc.mfeUp)}, down ${f2(sc.mfeDn)}`;
+  const best=sc.lab==='sit'?'Best play: sit out':`Best play: ${sc.lab==='call'?'call':'put'}`;
   const bar=(n,v,mx)=>`<div class="bar"><span>${n}</span><div><i style="width:${v/mx*100}%"></i></div><span>${v}/${mx}</span></div>`;
   const streak=!isReview&&res&&stats.streak>=3?`<p class="streak">${stats.streak} losses in a row. Cut to half size until you have 2 winners.</p>`:'';
   const exitsTxt=res?` · 50% option exit ${o.back!==false?'on':'off'}`:'';
   $('#res').innerHTML=`
-    ${isReview?'<p class="small" style="margin:0 0 6px">Reviewing an earlier chart</p>':''}
+    ${isReview?'<p class="note" style="margin:0 0 6px">Reviewing an earlier chart</p>':''}
     <div class="pl" style="color:${!res?'#eef1ff':res.pnl>0?'#7ddc8a':res.pnl<0?'#e8452c':'#eef1ff'}">${res?esc(money(res.pnl)):'Sat out · $0'}</div>
     <p class="why">${res?`${WHY[res.why]} · ${res.R>=0?'+':''}${res.R.toFixed(1)}R${exitsTxt}`:'No trade taken'}</p>
     <div class="score"><b>${sc2.total}</b><span>/ 100 · ${esc(sc.name)}</span></div>
-    <p class="small" style="margin:0">${esc(dirTxt)}. ${esc(best)}.</p>
+    <p class="dayfin">${esc(dirTxt)}. <b>${esc(best)}.</b></p>
     <div class="bars">${bar('Read',sc2.read,40)}${bar('Plan',sc2.plan,20)}${bar('Size',sc2.size,20)}${bar('Result',sc2.result,20)}</div>
     <p class="lesson">${esc(sc2.lesson)}</p>${streak}
     <h3>How the money came out</h3>
@@ -746,7 +769,7 @@ function openStats(){
   const rows=[['Charts drilled',stats.n],['Trades taken',stats.taken],['Win rate',pct(stats.wins,stats.taken)],['Average score',stats.n?Math.round(stats.sum/stats.n):'–'],
     ['Average read (of 40)',stats.readN?Math.round(stats.readSum/stats.readN):'–'],['Best score',stats.n?stats.best||0:'–'],['Sim P&L',stats.n?money(pnl):'–'],['Current streak',cur],
     ['Best win streak',stats.bw||0],['Good sit-outs',stats.sitN?`${stats.sitOk||0} of ${stats.sitN}`:'–']];
-  $('#statsBody').innerHTML=`<div class="sgrid">${rows.map(([a,v])=>`<div><b>${esc(String(v))}</b><span>${a}</span></div>`).join('')}</div>`+'<p class="small">Stats count from your last reset. Good sit-outs are charts you passed on where nothing clean followed.</p>';
+  $('#statsBody').innerHTML=`<div class="sgrid">${rows.map(([a,v])=>`<div><b>${esc(String(v))}</b><span>${a}</span></div>`).join('')}</div>`+'<p class="note">Stats count from your last reset. Good sit-outs are charts you passed on where the day went nowhere.</p>';
   openM('#mStats');
 }
 function stepInfo(){
